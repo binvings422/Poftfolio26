@@ -123,7 +123,9 @@
   // ─────────────────────────────────────────────
   // 2) 그리기 도구
   // ─────────────────────────────────────────────
-  function line(w, a = 1) { ctx.lineWidth = w / S; ctx.globalAlpha = a * globalA; }
+  // 선 두께와 진하기 (THIN, FAINT 값으로 전체 조절)
+  const THIN = 0.6, FAINT = 0.62;
+  function line(w, a = 1) { ctx.lineWidth = (w * THIN) / S; ctx.globalAlpha = a * globalA * FAINT; }
   let globalA = 1;
 
   // 원 (f: 그려진 비율)
@@ -231,7 +233,7 @@
         ctx.lineTo(g.x + Math.cos(a) * (rr - l), g.y + Math.sin(a) * (rr - l));
         ctx.stroke();
       }
-      ctx.globalAlpha = globalA;
+      ctx.globalAlpha = globalA * FAINT;
       textOnCircle(g.x, g.y, R * 0.66, phi, "0 1 4 1 0 4 4 1 1 0 4 1 4 0 1 1 4 0 4 1 0 0 1 4 1 4 0 1 4 1 1 0 4 0 1 4 4 1 0 1 4 1 0 4 1 1", 6.5, fi);
     }
     // 숫자가 선을 따라 흐르는 바깥 궤도
@@ -240,7 +242,7 @@
       ctx.setLineDash([2, 3]);
       circle(g.x, g.y, R + MOD * 5, fi, 0);
       ctx.setLineDash([]);
-      ctx.globalAlpha = globalA;
+      ctx.globalAlpha = globalA * FAINT;
       textOnCircle(g.x, g.y, R + MOD * 8, -g.w * 0.5 * t, "1 4 1 0 0 4 1 1 4 0 1 4 4 0 1 1 0 4 1 4 0 0 1 4 1 1 4 0 1 0 4 4 1 0 1 4 1 0 4 1 0 0 4 1 1 4 0 1 4 1 0 4 1 1 0 4 1 0 4 4 1 0 1 1 4 0", 6, fi);
     }
   }
@@ -303,7 +305,7 @@
   function drawGrid(t) {
     const f = prog(t, 0.0, 2.6);
     if (f <= 0) return;
-    if (f >= 1 && gridCache) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = globalA; ctx.drawImage(gridCache, 0, 0); ctx.restore(); return; }
+    if (f >= 1 && gridCache) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = globalA / 1; ctx.drawImage(gridCache, 0, 0); ctx.restore(); return; }
     const r = CELL / 2 / Math.cos(Math.PI / 8) * 0.99;
     const drawAll = () => {
       for (let cy = CELL / 2; cy < 844; cy += CELL) for (let cx = CELL / 2; cx < 400; cx += CELL) {
@@ -325,7 +327,7 @@
       gridCache.width = canvas.width; gridCache.height = canvas.height;
       const c2 = gridCache.getContext("2d");
       c2.setTransform(dpr * S, 0, 0, dpr * S, dpr * OX, dpr * OY);
-      c2.strokeStyle = INK; c2.lineWidth = 0.45 / S; c2.globalAlpha = 0.55;
+      c2.strokeStyle = INK; c2.lineWidth = (0.45 * THIN) / S; c2.globalAlpha = 0.55 * FAINT;
       ctxSwap(c2, drawAll);
     }
   }
@@ -375,7 +377,7 @@
     DOTS.forEach((d) => {
       const y = 640 + ((d.y0 * 200 + t * d.sp) % 200);
       const a = 1 - (y - 640) / 200;
-      ctx.globalAlpha = globalA * a * f;
+      ctx.globalAlpha = globalA * a * f * FAINT;
       circle(d.x + Math.sin(t + d.y0 * 9) * 4, y, d.r);
     });
   }
@@ -406,7 +408,7 @@
         ctx.lineTo(u * u * lx + 2 * u * s * cx + s * s * px, u * u * ly + 2 * u * s * cy + s * s * py);
       }
       ctx.stroke();
-      ctx.globalAlpha = globalA * lf;
+      ctx.globalAlpha = globalA * lf * FAINT;
       ctx.textAlign = Math.cos(a) >= 0 ? "left" : "right";
       ctx.fillText(String(g.label), lx + Math.cos(a) * 3, ly + Math.sin(a) * 3);
       // 회전 방향 화살표 (큰 바퀴만)
@@ -420,7 +422,7 @@
         ctx.moveTo(ex, ey);
         ctx.lineTo(ex - tx * 5 + ty * 2.2, ey - ty * 5 - tx * 2.2);
         ctx.lineTo(ex - tx * 5 - ty * 2.2, ey - ty * 5 + tx * 2.2);
-        ctx.closePath(); ctx.globalAlpha = globalA * lf; ctx.fillStyle = INK; ctx.fill();
+        ctx.closePath(); ctx.globalAlpha = globalA * lf * FAINT; ctx.fillStyle = INK; ctx.fill();
       }
     });
     // 축을 지나는 점선
@@ -430,7 +432,7 @@
     ctx.beginPath(); ctx.moveTo(A.x - 160, A.y - 90); ctx.lineTo(lerp(A.x - 160, A.x + 60, f), lerp(A.y - 90, A.y + 34, f)); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(H2.x + 140, H2.y + 40); ctx.lineTo(lerp(H2.x + 140, H2.x - 40, f), lerp(H2.y + 40, H2.y - 12, f)); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.globalAlpha = globalA * f;
+    ctx.globalAlpha = globalA * f * FAINT;
     ctx.font = `14px ${MONO}`; ctx.textAlign = "left";
     ctx.fillText("Fig. 1", 16, 62);
     ctx.font = `9px ${MONO}`;
