@@ -625,7 +625,7 @@
   // 연락처가 나올 때 문구가 위로 올라가 (문구+연락처) 묶음이 가운데에 오도록
   const phraseBox = document.querySelector(".phrase");
   const contactBox = document.querySelector(".contact");
-  const GAP = 26, CONTACT_H = 15;
+  const GAP = 26, CONTACT_H = 15, LIFT = 18; // LIFT: 문구만 추가로 더 위로
   let SHIFT = (GAP + CONTACT_H) / 2;
   function measureCenter() {
     const ph = 14 * 1.1 + 12; // 문구 한 줄 높이 (span 위아래 여백 포함)
@@ -645,7 +645,7 @@
     });
     set(phraseEl, phraseAt(t));
     const up = ease(prog(t, T.contact - 0.2, T.contact + 0.7));
-    phraseBox.style.transform = up > 0 ? `translateY(${(-SHIFT * up).toFixed(1)}px)` : "";
+    phraseBox.style.transform = up > 0 ? `translateY(${(-(SHIFT + LIFT) * up).toFixed(1)}px)` : "";
     contact.forEach((el, i) => set(el, scramble("", el.dataset.t, T.contact + i * 0.15, T.contact + 1.2 + i * 0.15, t, 300 + i)));
   }
 
