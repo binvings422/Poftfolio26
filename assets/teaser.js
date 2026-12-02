@@ -6,13 +6,13 @@
 // 3초~    : 장치는 계속 돌고 살짝 옅어짐
 //           하단 좌우 분야 목록 → 가운데 문구 → 연락처가 글자 스크램블로 등장
 //
-// 화면은 휴대폰 비율(390×844) 기준. PC에서는 가운데에 띄우고 바깥은 검정.
+// 휴대폰(세로)은 390×844, PC(가로)는 1440×900 기준 배치로 화면을 채움.
 // 글자는 index.html 의 data-t 값을 고치면 됩니다. 번갈아 나오는 문장은 아래 LINES.
 // 주소 뒤에 ?t=초 를 붙이면 그 시점의 화면을 볼 수 있습니다 (예: ?t=2, ?t=12).
 // ─────────────────────────────────────────────
 (() => {
   // 번갈아 나오는 문장 (Assembling 뒤 단어만 바뀜)
-  const LINES = ["Something is in the works", "All parts are moving", "Assembling ideas", "Assembling identities", "Assembling visual systems"];
+  const LINES = ["Something is in the works", "All parts are moving...", "Assembling ideas", "Assembling identities", "Assembling visual systems"];
   const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   // 기본은 흰 배경 + 회색. 다른 색은 ?theme=red|green|cobalt|paper|black
   const inkParam = new URLSearchParams(location.search).get("ink");
@@ -64,7 +64,7 @@
   // 1) 기어열 설계 (390×844 기준 좌표)
   //    mesh: 맞물리는 바퀴와 방향(도). on: 같은 축에 붙은 바퀴(같이 돎)
   // ─────────────────────────────────────────────
-  const MOD = 2.3; // 이 크기 (모든 바퀴 공통이라 서로 맞물림)
+  let MOD = 2.3; // 이 크기 (모든 바퀴 공통이라 서로 맞물림). PC 배치는 3.2
   const SPEC = [
     { id: "A", N: 100, x: 284, y: 150, w: 0.09, style: "spoke", spokes: 6, dial: true, label: 2 },
     { id: "K", N: 22, mesh: "A", ang: -28, style: "plain", label: 9 },
@@ -95,9 +95,44 @@
 
   // 간소화: 아래 목록에 있는 바퀴만 그림 (지우거나 다시 넣어 개수 조절)
   const USE = ["A", "K", "B", "B2", "E", "E2", "F", "L", "N", "P"];
+
+  // PC(가로 화면) 배치: 1440×900 기준. 오른쪽 위 큰 장치, 왼쪽 아래 작은 장치,
+  // 가운데 아래 밸런스 휠. 왼쪽 가운데(문구 자리)는 비워 둠
+  const SPEC_WIDE = [
+    { id: "A", N: 100, x: 1060, y: 250, w: 0.09, style: "spoke", spokes: 6, dial: true, label: 2 },
+    { id: "K", N: 22, mesh: "A", ang: -20, style: "plain", label: 9 },
+    { id: "B", N: 20, mesh: "A", ang: 172, style: "plain", label: 4 },
+    { id: "B2", N: 54, on: "B", style: "window", label: 3 },
+    { id: "C", N: 14, mesh: "B2", ang: 122, style: "plain" },
+    { id: "C2", N: 46, on: "C", style: "disc", label: 13 },
+    { id: "E", N: 34, mesh: "A", ang: 95, style: "disc", label: 6 },
+    { id: "E2", N: 12, on: "E", style: "plain" },
+    { id: "F", N: 66, mesh: "E2", ang: 60, style: "spoke", spokes: 5, label: 20 },
+    { id: "L", N: 28, mesh: "F", ang: 0, style: "spoke", spokes: 4, label: 22 },
+    { id: "N", N: 58, x: 500, y: 770, w: -0.16, style: "window", label: 40 },
+    { id: "P", N: 22, mesh: "N", ang: 205, style: "disc", label: 44 },
+    { id: "Q", N: 30, mesh: "N", ang: -40, style: "spoke", spokes: 4 },
+  ];
+  const USE_WIDE = SPEC_WIDE.map((g) => g.id);
+
+  // 화면 비율에 따라 배치를 고름 (세로: 휴대폰, 가로: PC)
+  const LAYOUTS = {
+    tall: {
+      DW: 390, DH: 844, MOD: 2.3, spec: SPEC, use: USE,
+      bal: { x: 304, y: 748, r: 44 }, fig: [16, 100],
+      nodes: [-10, 300, 250, 380], crosses: [20, 340, 250, 420], dots: [20, 160, 640], link: 170,
+    },
+    wide: {
+      DW: 1440, DH: 900, MOD: 3.2, spec: SPEC_WIDE, use: USE_WIDE,
+      bal: { x: 830, y: 720, r: 58 }, fig: [40, 110],
+      nodes: [260, 540, 120, 420], crosses: [60, 1340, 130, 700], dots: [80, 260, 690], link: 230,
+    },
+  };
+  let MODE = "tall", L0 = LAYOUTS.tall;
+
   function buildGears() {
     const map = {}, list = [];
-    for (const s of SPEC.filter((g) => USE.includes(g.id))) {
+    for (const s of L0.spec.filter((g) => L0.use.includes(g.id))) {
       const g = { ...s, r: (MOD * s.N) / 2 };
       if (s.mesh) {
         const p = map[s.mesh];
@@ -119,10 +154,25 @@
     // 큰 바퀴를 먼저 그리고 작은 바퀴를 위에
     return list.sort((a, b) => b.r - a.r);
   }
-  const GEARS = buildGears();
-
-  // 탈진기(밸런스 휠 + 태엽) 위치
-  const BAL = { x: 304, y: 748, r: 44 };
+  let GEARS = [], BAL = L0.bal;
+  function buildScene() {
+    MOD = L0.MOD; BAL = L0.bal;
+    GEARS = buildGears();
+    const [nx, nw, ny, nh] = L0.nodes, [cx0, cw, cy0, ch] = L0.crosses, [dx0, dw, dy] = L0.dots;
+    NODES = Array.from({ length: MODE === "wide" ? 22 : 16 }, (_, i) => ({
+      x: nx + hash(i, 11) * nw, y: ny + hash(i, 12) * nh,
+      ph: hash(i, 13) * TAU, sp: 0.3 + hash(i, 14) * 0.5,
+    }));
+    LINKS = [];
+    NODES.forEach((a, i) => NODES.forEach((b, j) => {
+      if (j <= i) return;
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (d < L0.link && hash(i, j) < 0.34) LINKS.push([i, j]);
+    }));
+    CROSSES = Array.from({ length: MODE === "wide" ? 28 : 16 }, (_, i) => ({ x: cx0 + hash(i, 21) * cw, y: cy0 + hash(i, 22) * ch, s: 3 + hash(i, 23) * 3, rot: hash(i, 24) < 0.5 }));
+    DOTS = Array.from({ length: 26 }, (_, i) => ({ x: dx0 + hash(i, 31) * dw, y0: hash(i, 32), r: 0.8 + hash(i, 33) * 2.2, sp: 6 + hash(i, 34) * 10 }));
+    DOT_Y = dy;
+  }
 
   // 화면 크기
   let W = 0, H = 0, S = 1, dpr = 1, OX = 0, OY = 0;
@@ -131,9 +181,12 @@
     W = r.width; H = r.height;
     dpr = Math.min(devicePixelRatio || 1, 2);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-    // 390×844 설계를 화면에 맞춤 (가로 기준, 세로가 길면 가운데 정렬)
-    S = Math.min(W / 390, H / 844 * 1.08);
-    OX = (W - 390 * S) / 2; OY = (H - 844 * S) / 2;
+    // 가로가 넓은 화면(PC)은 1440×900 배치, 아니면 390×844 배치
+    const mode = W / H > 1.05 && W >= 700 ? "wide" : "tall";
+    if (mode !== MODE || !GEARS.length) { MODE = mode; L0 = LAYOUTS[mode]; buildScene(); }
+    if (MODE === "wide") S = Math.max(W / L0.DW, H / L0.DH);   // 화면을 꽉 채움 (넘치는 가장자리는 잘림)
+    else S = Math.min(W / 390, H / 844 * 1.08);
+    OX = (W - L0.DW * S) / 2; OY = (H - L0.DH * S) / 2;
     gridCache = null;
     drawBackground();
     measureFields();
@@ -213,7 +266,7 @@
   function line(w, a = 1) {
     strokeN++;
     const press = 0.7 + 0.75 * hash(strokeN, 77);
-    ctx.lineWidth = (w * THIN * press) / S;
+    ctx.lineWidth = (w * THIN * press * (MODE === "wide" ? 1.3 : 1)) / S;
     ctx.globalAlpha = a * globalA * FAINT * (0.8 + 0.2 * hash(strokeN, 78));
   }
   let globalA = 1;
@@ -426,18 +479,7 @@
   // ─────────────────────────────────────────────
   // 4) 신경망 같은 선 + 십자 + 흩날리는 점
   // ─────────────────────────────────────────────
-  const NODES = Array.from({ length: 16 }, (_, i) => ({
-    x: -10 + hash(i, 11) * 300, y: 250 + hash(i, 12) * 380,
-    ph: hash(i, 13) * TAU, sp: 0.3 + hash(i, 14) * 0.5,
-  }));
-  const LINKS = [];
-  NODES.forEach((a, i) => NODES.forEach((b, j) => {
-    if (j <= i) return;
-    const d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (d < 170 && hash(i, j) < 0.34) LINKS.push([i, j]);
-  }));
-  const CROSSES = Array.from({ length: 16 }, (_, i) => ({ x: 20 + hash(i, 21) * 340, y: 250 + hash(i, 22) * 420, s: 3 + hash(i, 23) * 3, rot: hash(i, 24) < 0.5 }));
-  const DOTS = Array.from({ length: 26 }, (_, i) => ({ x: 20 + hash(i, 31) * 160, y0: hash(i, 32), r: 0.8 + hash(i, 33) * 2.2, sp: 6 + hash(i, 34) * 10 }));
+  let NODES = [], LINKS = [], CROSSES = [], DOTS = [], DOT_Y = 640;
 
   function nodePos(n, t) {
     return [n.x + Math.sin(t * n.sp + n.ph) * 8, n.y + Math.cos(t * n.sp * 0.8 + n.ph) * 6];
@@ -465,8 +507,8 @@
     // 왼쪽 아래로 흩날리는 작은 원
     line(0.6);
     DOTS.forEach((d) => {
-      const y = 640 + ((d.y0 * 200 + t * d.sp) % 200);
-      const a = 1 - (y - 640) / 200;
+      const y = DOT_Y + ((d.y0 * 200 + t * d.sp) % 200);
+      const a = 1 - (y - DOT_Y) / 200;
       ctx.globalAlpha = globalA * a * f * FAINT;
       circle(d.x + Math.sin(t + d.y0 * 9) * 4, y, d.r);
     });
@@ -524,7 +566,7 @@
     ctx.setLineDash([]);
     ctx.globalAlpha = globalA * f * FAINT;
     ctx.font = `14px ${MONO}`; ctx.textAlign = "left";
-    ctx.fillText("Fig. 1", 16, 100);
+    ctx.fillText("Fig. 1", L0.fig[0], L0.fig[1]);
     ctx.font = `9px ${MONO}`;
     ctx.fillText("1", BAL.x - BAL.r - 26, BAL.y - 30);
     line(0.5, f);
@@ -628,7 +670,7 @@
   const GAP = 26, CONTACT_H = 15, LIFT = 18; // LIFT: 문구만 추가로 더 위로
   let SHIFT = (GAP + CONTACT_H) / 2;
   function measureCenter() {
-    const ph = 13.5 * 1.1 + 12; // 문구 한 줄 높이 (span 위아래 여백 포함)
+    const ph = (parseFloat(getComputedStyle(phraseBox).fontSize) || 13.5) * 1.1 + 12; // 문구 한 줄 높이 (span 위아래 여백 포함)
     SHIFT = (GAP + CONTACT_H) / 2;
     contactBox.style.top = `calc(50% + ${(ph / 2 - SHIFT + GAP).toFixed(1)}px)`;
   }
@@ -652,9 +694,10 @@
 
   function render(t) { drawScene(t); drawText(t); }
 
+  let staticT = null; // 멈춘 화면(?t=, 움직임 줄이기)일 때 시점
   function start() {
     layout();
-    if (fixedT !== null || reduce) { render(fixedT !== null ? fixedT : 12); return; }
+    if (fixedT !== null || reduce) { staticT = fixedT !== null ? fixedT : 12; render(staticT); return; }
     const t0 = performance.now();
     let last = 0;
     function tick(now) {
@@ -676,8 +719,8 @@
 
   let rt, lastW = innerWidth;
   addEventListener("resize", () => {
-    if (innerWidth === lastW && innerWidth < 760) return;
+    if (innerWidth === lastW && innerWidth < 700) return;
     lastW = innerWidth;
-    clearTimeout(rt); rt = setTimeout(layout, 150);
+    clearTimeout(rt); rt = setTimeout(() => { layout(); if (staticT !== null) render(staticT); }, 150);
   });
 })();

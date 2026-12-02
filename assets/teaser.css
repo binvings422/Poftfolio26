@@ -25,17 +25,17 @@ a { color: inherit; text-decoration: none; cursor: crosshair; }
 ::selection { background: var(--ink); color: var(--bg); }
 .stage { color: var(--text, var(--ink)); }
 
-/* 모바일 비율 화면. PC에서는 가운데에 띄우고 바깥은 검정 */
+/* 화면 전체. 톱니 배치는 화면 비율에 따라 바뀜 (teaser.js LAYOUTS: 휴대폰 / PC) */
 .stage {
-  position: fixed; top: 0; bottom: 0; left: 50%;
+  position: fixed; top: 0; left: 0; right: 0;
   height: 100vh; height: 100svh;
-  aspect-ratio: 390 / 844; max-width: 100vw;
-  transform: translateX(-50%);
   background: var(--bg);
   overflow: hidden;
 }
-@media (max-width: 600px), (max-aspect-ratio: 390/844) {
-  .stage { left: 0; right: 0; width: 100%; transform: none; aspect-ratio: auto; }
+/* PC: 여백과 글씨를 조금 크게 */
+@media (min-width: 900px) and (min-aspect-ratio: 21/20) {
+  :root { --pad: 32px; --fs-s: 12px; }
+  .phrase { font-size: 15px !important; }
 }
 .gears, .bgfx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 /* 배경 그라디언트는 크게 흐리게, 색 블록은 살짝만 흐리게 + 빛 번짐 */
