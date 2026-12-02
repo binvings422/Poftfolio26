@@ -17,6 +17,9 @@
   // 기본은 흰색. 다른 색 확인용: 주소 뒤 ?ink=black 또는 ?ink=gray
   const inkParam = new URLSearchParams(location.search).get("ink");
   if (inkParam) document.body.dataset.ink = inkParam;
+  // 메인 문구 고정폭 버전: ?type=mono
+  const typeParam = new URLSearchParams(location.search).get("type");
+  if (typeParam) document.body.dataset.type = typeParam;
   let INK = getComputedStyle(document.body).getPropertyValue("--ink").trim() || "#ffffff";
   const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
 
