@@ -12,7 +12,7 @@
 // ─────────────────────────────────────────────
 (() => {
   // 번갈아 나오는 문장 (Assembling 뒤 단어만 바뀜)
-  const LINES = ["Something is in the works", "All parts are moving", "Assembling ideas", "Assembling identities", "Assembling systems"];
+  const LINES = ["Something is\nin the works", "All parts\nare moving", "Assembling\nideas", "Assembling\nidentities", "Assembling\nsystems"]; // \n = 줄바꿈
   const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   const INK = "#141012";
   const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
@@ -119,6 +119,7 @@
     S = Math.min(W / 390, H / 844 * 1.08);
     OX = (W - 390 * S) / 2; OY = (H - 844 * S) / 2;
     gridCache = null;
+    typeCv.width = canvas.width; typeCv.height = canvas.height;
   }
 
   // ─────────────────────────────────────────────
@@ -337,7 +338,7 @@
   // ─────────────────────────────────────────────
   // 4) 신경망 같은 선 + 십자 + 흩날리는 점
   // ─────────────────────────────────────────────
-  const NODES = Array.from({ length: 40 }, (_, i) => ({
+  const NODES = Array.from({ length: 16 }, (_, i) => ({
     x: -10 + hash(i, 11) * 300, y: 250 + hash(i, 12) * 380,
     ph: hash(i, 13) * TAU, sp: 0.3 + hash(i, 14) * 0.5,
   }));
@@ -345,7 +346,7 @@
   NODES.forEach((a, i) => NODES.forEach((b, j) => {
     if (j <= i) return;
     const d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (d < 160 && hash(i, j) < 0.3) LINKS.push([i, j]);
+    if (d < 170 && hash(i, j) < 0.34) LINKS.push([i, j]);
   }));
   const CROSSES = Array.from({ length: 16 }, (_, i) => ({ x: 20 + hash(i, 21) * 340, y: 250 + hash(i, 22) * 420, s: 3 + hash(i, 23) * 3, rot: hash(i, 24) < 0.5 }));
   const DOTS = Array.from({ length: 26 }, (_, i) => ({ x: 20 + hash(i, 31) * 160, y0: hash(i, 32), r: 0.8 + hash(i, 33) * 2.2, sp: 6 + hash(i, 34) * 10 }));
@@ -435,7 +436,7 @@
     ctx.setLineDash([]);
     ctx.globalAlpha = globalA * f * FAINT;
     ctx.font = `14px ${MONO}`; ctx.textAlign = "left";
-    ctx.fillText("Fig. 1", 16, 62);
+    ctx.fillText("Fig. 1", 16, 100);
     ctx.font = `9px ${MONO}`;
     ctx.fillText("1", BAL.x - BAL.r - 26, BAL.y - 30);
     line(0.5, f);
@@ -470,7 +471,7 @@
     for (let i = 0; i < n; i++) {
       const lock = t0 + (t1 - t0) * (0.2 + 0.5 * (i / n) + 0.3 * hash(seed, i));
       if (t >= lock || (from[i] && from[i] === to[i])) s += to[i] || "";
-      else if (to[i] === " ") s += " ";
+      else if (to[i] === " " || to[i] === "\n") s += to[i];
       else {
         const c = GLYPHS[(hash(seed * 7 + i, tick) * GLYPHS.length) | 0];
         s += to[i] && to[i] !== to[i].toUpperCase() ? c.toLowerCase() : c; // 소문자 자리는 소문자로
@@ -480,7 +481,6 @@
   }
 
   const fields = [...document.querySelectorAll(".fields li")];
-  const phraseEl = document.getElementById("phrase");
   const contact = [...document.querySelectorAll(".contact [data-t]")];
   function set(el, s) { if (el.textContent !== s) el.textContent = s; el.style.visibility = s ? "" : "hidden"; }
 
@@ -494,9 +494,92 @@
 
   function drawText(t) {
     fields.forEach((el, i) => set(el, scramble("", el.dataset.t, T.fields + i * 0.18, T.fields + 1.3 + i * 0.18, t, 100 + i)));
-    const ph = phraseAt(t);
-    set(phraseEl, ph);
+    drawGlassType(phraseAt(t), t);
     contact.forEach((el, i) => set(el, scramble("", el.dataset.t, T.contact + i * 0.15, T.contact + 1.2 + i * 0.15, t, 300 + i)));
+  }
+
+
+  // ─────────────────────────────────────────────
+  // 7) 유리 타이포: 글자 안에 뒤의 톱니가 굴절돼 비치고, 크롬처럼 빛이 흐름
+  // ─────────────────────────────────────────────
+  const typeCv = document.getElementById("type");
+  const tctx = typeCv.getContext("2d");
+  const mk = () => { const c = document.createElement("canvas"); return [c, c.getContext("2d")]; };
+  const [lensCv, lensC] = mk(), [glassCv, glassC] = mk(), [rimCv, rimC] = mk(), [maskCv, maskC] = mk();
+  const TYPE_FONT = (px) => `400 ${px}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+
+  function drawGlassType(str, t) {
+    tctx.setTransform(1, 0, 0, 1, 0, 0);
+    tctx.clearRect(0, 0, typeCv.width, typeCv.height);
+    if (!str) return;
+    const fs = Math.min(58, W * 0.145) * dpr;          // 글자 크기
+    const lh = fs * 0.98;
+    const lines = str.split("\n");
+    const cx = (W / 2) * dpr, cy = (H / 2 - 16) * dpr;
+    const bandH = Math.ceil(lh * lines.length + fs * 0.6), bandW = typeCv.width;
+    const y0 = Math.round(cy - bandH / 2);
+    for (const c of [lensCv, glassCv, rimCv, maskCv]) { if (c.width !== bandW || c.height !== bandH) { c.width = bandW; c.height = bandH; } }
+    const baseY = (i) => bandH / 2 - ((lines.length - 1) * lh) / 2 + i * lh;
+    const text = (c, dx = 0, dy = 0) => {
+      c.font = TYPE_FONT(fs); c.textAlign = "center"; c.textBaseline = "middle";
+      lines.forEach((l, i) => c.fillText(l, cx + dx, baseY(i) + dy));
+    };
+    // 1) 렌즈: 뒤 톱니를 확대 + 물결처럼 휘게 해서 흰 선으로
+    lensC.globalCompositeOperation = "source-over";
+    lensC.clearRect(0, 0, bandW, bandH);
+    const mag = 1.7, strip = Math.max(2, Math.round(3 * dpr));
+    for (let y = 0; y < bandH; y += strip) {
+      const wave = Math.sin(y / (fs * 0.22) + t * 1.4) * 10 * dpr + Math.sin(y / (fs * 0.07) - t * 2) * 2 * dpr;
+      const sy = cy + (y0 + y - cy) / mag;
+      lensC.drawImage(canvas, cx - bandW / 2 / mag + wave / mag, sy, bandW / mag, strip / mag, 0, y, bandW, strip);
+    }
+    lensC.globalCompositeOperation = "source-in";
+    lensC.fillStyle = "#fff"; lensC.fillRect(0, 0, bandW, bandH);
+    // 옅은 선을 또렷하게 (자기 자신을 겹쳐 그려 진하게)
+    lensC.globalCompositeOperation = "source-over";
+    lensC.drawImage(lensCv, 0, 0); lensC.drawImage(lensCv, 0, 0);
+    // 2) 크롬 그라디언트 (줄마다)
+    glassC.globalCompositeOperation = "source-over";
+    glassC.globalAlpha = 1;
+    glassC.clearRect(0, 0, bandW, bandH);
+    lines.forEach((_, i) => {
+      const top = baseY(i) - fs * 0.5, g = glassC.createLinearGradient(0, top, 0, top + fs);
+      g.addColorStop(0, "#141012"); g.addColorStop(0.3, "#4d3b44"); g.addColorStop(0.48, "#f7eef2");
+      g.addColorStop(0.56, "#9c7f8c"); g.addColorStop(0.78, "#241b20"); g.addColorStop(1, "#141012");
+      glassC.fillStyle = g; glassC.fillRect(0, top - 2, bandW, fs + 4);
+    });
+    // 흐르는 빛
+    const sweep = ((t * 0.18) % 1.6 - 0.3) * bandW;
+    const sg = glassC.createLinearGradient(sweep - bandW * 0.15, 0, sweep + bandW * 0.15, bandH * 0.4);
+    sg.addColorStop(0, "rgba(255,255,255,0)"); sg.addColorStop(0.5, "rgba(255,240,246,0.55)"); sg.addColorStop(1, "rgba(255,255,255,0)");
+    glassC.fillStyle = sg; glassC.fillRect(0, 0, bandW, bandH);
+    // 굴절된 톱니 선 (밝은 곳은 어둡게, 어두운 곳은 밝게 보이도록 반전)
+    glassC.globalCompositeOperation = "difference";
+    glassC.globalAlpha = 0.9;
+    glassC.drawImage(lensCv, 0, 0);
+    glassC.globalAlpha = 1;
+    // 글자 모양으로 자르기
+    // (줄마다 따로 자르면 서로 지워지므로, 글자 전체를 한 장의 마스크로)
+    maskC.clearRect(0, 0, bandW, bandH);
+    maskC.fillStyle = "#000"; text(maskC);
+    glassC.globalCompositeOperation = "destination-in";
+    glassC.drawImage(maskCv, 0, 0);
+    glassC.globalCompositeOperation = "source-over";
+    // 3) 윗 테두리 하이라이트
+    rimC.globalCompositeOperation = "source-over";
+    rimC.clearRect(0, 0, bandW, bandH);
+    rimC.fillStyle = "#fff"; text(rimC);
+    rimC.globalCompositeOperation = "destination-out"; text(rimC, 0, 1.6 * dpr);
+    glassC.globalAlpha = 0.85; glassC.drawImage(rimCv, 0, 0); glassC.globalAlpha = 1;
+    // 4) 화면에: 가장자리 색 번짐 + 유리 글자
+    tctx.save();
+    tctx.translate(0, y0);
+    tctx.globalAlpha = 0.55;
+    tctx.fillStyle = "#ff3d6e"; text(tctx, -1.8 * dpr, 0);
+    tctx.fillStyle = "#2fb7c4"; text(tctx, 1.8 * dpr, 0.6 * dpr);
+    tctx.globalAlpha = 1;
+    tctx.drawImage(glassCv, 0, 0);
+    tctx.restore();
   }
 
   function render(t) { drawScene(t); drawText(t); }
