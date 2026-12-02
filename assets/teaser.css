@@ -98,7 +98,7 @@ body[data-ink="gray"]  { --ink: #8e8a8a; --text: #8e8a8a; --ink-soft: rgba(142,1
 /* 메인 문구 Helvetica 버전: 주소 뒤 ?type=helvetica */
 body[data-type="helvetica"] .phrase {
   font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-size: 26px; letter-spacing: -0.025em; text-transform: none;
+  font-size: 26px; letter-spacing: -0.025em; text-transform: capitalize; font-weight: 400;
 }
 body[data-type="helvetica"] .contact { top: calc(50% + 32px); }
 /* 메인 문구 폰트 비교: ?type=megumi | signifier | typewriter | courier
