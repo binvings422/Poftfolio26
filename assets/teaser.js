@@ -163,10 +163,9 @@
     lg.addColorStop(0, "#c2bdd0"); lg.addColorStop(0.35, "#b4b0c6"); lg.addColorStop(0.6, "#c5b3bb");
     lg.addColorStop(0.82, "#d6b2a8"); lg.addColorStop(1, "#dcae94");
     e.fillStyle = lg; e.fill();
-    // 위쪽 분홍빛, 가운데 하늘색 빛, 아래 주황빛
+    // 위쪽 분홍빛, 아래 주황빛 (하늘색은 여빈 요청으로 삭제)
     const glow = (x, y, r, col) => { const g = e.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, "rgba(255,255,255,0)"); e.fillStyle = g; e.fillRect(0, 0, W, H); };
     glow(cx, H * 0.2, W * 0.32, "rgba(214,160,210,0.55)");
-    glow(cx, H * 0.33, W * 0.42, "rgba(170,225,245,0.65)");
     glow(cx, H * 0.55, W * 0.3, "rgba(255,255,255,0.35)");
     glow(cx, H * 0.8, W * 0.4, "rgba(240,170,120,0.45)");
     // 블록
@@ -611,7 +610,7 @@
       const t0 = T.fields + i * 0.45;
       set(el, scramble("", el.dataset.t, t0, t0 + 1.0, t, 100 + i));
       // 모서리로 퍼짐 (조금씩 시간차)
-      const m = ease(prog(t, T.spread[0] + i * 0.08, T.spread[1] + i * 0.08));
+      const m = ease(prog(t, T.spread[0], T.spread[1]));
       const [dx, dy] = FIELD_OFF[i] || [0, 0];
       el.style.transform = m >= 1 ? "" : `translate(${(dx * (1 - m)).toFixed(1)}px, ${(dy * (1 - m)).toFixed(1)}px)`;
     });
