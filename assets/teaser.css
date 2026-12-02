@@ -3,6 +3,8 @@
   --bg: #e2231a;
   --ink: #ffffff;   /* 글자·선 색 (흰색) */
   --ink-soft: rgba(255, 255, 255, .6);
+  --line-w: 0.55;   /* 톱니 선 두께 배수 */
+  --line-a: 0.8;    /* 톱니 선 진하기 */
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --pad: 18px;
   --fs: 13px;
@@ -91,3 +93,9 @@ body[data-type="mono"] .phrase {
   letter-spacing: 0.01em; text-transform: uppercase;
 }
 body[data-type="mono"] .contact { top: calc(50% + 24px); }
+
+/* 색 조합 시안: 주소 뒤 ?theme=이름 */
+body[data-theme="green"]  { --bg: #b8ff3a; --ink: #5c5c5c; --line-a: 0.9; }
+body[data-theme="cobalt"] { --bg: #1f3dff; --ink: #ffffff; }
+body[data-theme="paper"]  { --bg: #eeebe4; --ink: #1a1a1a; --line-a: 0.7; }
+body[data-theme="black"]  { --bg: #0e0e0e; --ink: #b8ff3a; --line-a: 0.75; }

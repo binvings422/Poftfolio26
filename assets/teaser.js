@@ -20,6 +20,9 @@
   // 메인 문구 고정폭 버전: ?type=mono
   const typeParam = new URLSearchParams(location.search).get("type");
   if (typeParam) document.body.dataset.type = typeParam;
+  // 색 조합 시안: ?theme=green | cobalt | paper | black
+  const themeParam = new URLSearchParams(location.search).get("theme");
+  if (themeParam) document.body.dataset.theme = themeParam;
   let INK = getComputedStyle(document.body).getPropertyValue("--ink").trim() || "#ffffff";
   const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
 
@@ -131,7 +134,8 @@
   // 2) 그리기 도구
   // ─────────────────────────────────────────────
   // 선 두께와 진하기 (THIN, FAINT 값으로 전체 조절)
-  const THIN = 0.45, FAINT = 0.42;
+  const cssNum = (n, d) => parseFloat(getComputedStyle(document.body).getPropertyValue(n)) || d;
+  const THIN = cssNum("--line-w", 0.55), FAINT = cssNum("--line-a", 0.8); // teaser.css 에서 색 조합마다 조절
   function line(w, a = 1) { ctx.lineWidth = (w * THIN) / S; ctx.globalAlpha = a * globalA * FAINT; }
   let globalA = 1;
 
@@ -455,7 +459,7 @@
     ctx.setTransform(dpr * S, 0, 0, dpr * S, dpr * OX, dpr * OY);
     ctx.strokeStyle = INK; ctx.fillStyle = INK;
     ctx.lineJoin = "round"; ctx.lineCap = "round";
-    globalA = lerp(1, 0.5, ease(prog(t, T.dim[0], T.dim[1])));
+    globalA = lerp(1, 0.72, ease(prog(t, T.dim[0], T.dim[1])));
     drawGrid(t);
     drawWeb(t);
     GEARS.forEach((g) => drawGear(g, t));
