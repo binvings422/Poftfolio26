@@ -25,6 +25,8 @@
   // 색 조합 시안: ?theme=green | cobalt | paper | black
   const themeParam = new URLSearchParams(location.search).get("theme");
   if (themeParam) document.body.dataset.theme = themeParam;
+  // 배경 시안: ?bg=white (그라디언트 없이 흰색) | citrus (연한 라임·살구·주황)
+  const BG = new URLSearchParams(location.search).get("bg") || "";
   let INK = getComputedStyle(document.body).getPropertyValue("--ink").trim() || "#8a8a8a";
   const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
 
@@ -135,6 +137,7 @@
     gridCache = null;
     drawBackground();
     measureFields();
+    measureCenter();
   }
 
 
@@ -149,25 +152,40 @@
     for (const c of [eggCv, dotCv]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
     const e = eggCv.getContext("2d");
     e.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // 바탕 (가장자리 옅은 라벤더 회색)
-    e.fillStyle = "#eceaf0"; e.fillRect(0, 0, W, H);
-    // 달걀: 위는 조금 좁고 아래는 둥글게
     const cx = W / 2, top = H * 0.02, bot = H * 0.985, hw = W * 0.47;
-    e.beginPath();
-    e.moveTo(cx, top);
-    e.bezierCurveTo(cx + hw * 0.95, top, cx + hw * 1.08, H * 0.55, cx + hw * 0.96, H * 0.74);
-    e.bezierCurveTo(cx + hw * 0.82, bot, cx - hw * 0.82, bot, cx - hw * 0.96, H * 0.74);
-    e.bezierCurveTo(cx - hw * 1.08, H * 0.55, cx - hw * 0.95, top, cx, top);
-    e.closePath();
-    const lg = e.createLinearGradient(0, top, 0, bot);
-    lg.addColorStop(0, "#c2bdd0"); lg.addColorStop(0.35, "#b4b0c6"); lg.addColorStop(0.6, "#c5b3bb");
-    lg.addColorStop(0.82, "#d6b2a8"); lg.addColorStop(1, "#dcae94");
-    e.fillStyle = lg; e.fill();
-    // 위쪽 분홍빛, 아래 주황빛 (하늘색은 여빈 요청으로 삭제)
     const glow = (x, y, r, col) => { const g = e.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, "rgba(255,255,255,0)"); e.fillStyle = g; e.fillRect(0, 0, W, H); };
-    glow(cx, H * 0.2, W * 0.32, "rgba(214,160,210,0.55)");
-    glow(cx, H * 0.55, W * 0.3, "rgba(255,255,255,0.35)");
-    glow(cx, H * 0.8, W * 0.4, "rgba(240,170,120,0.45)");
+    if (BG === "white") { e.fillStyle = "#ffffff"; e.fillRect(0, 0, W, H); }
+    else {
+      const citrus = BG === "citrus";
+      // 바탕 (가장자리)
+      e.fillStyle = citrus ? "#f3f2ec" : "#eceaf0"; e.fillRect(0, 0, W, H);
+      // 달걀: 위는 조금 좁고 아래는 둥글게
+      e.beginPath();
+      e.moveTo(cx, top);
+      e.bezierCurveTo(cx + hw * 0.95, top, cx + hw * 1.08, H * 0.55, cx + hw * 0.96, H * 0.74);
+      e.bezierCurveTo(cx + hw * 0.82, bot, cx - hw * 0.82, bot, cx - hw * 0.96, H * 0.74);
+      e.bezierCurveTo(cx - hw * 1.08, H * 0.55, cx - hw * 0.95, top, cx, top);
+      e.closePath();
+      const lg = e.createLinearGradient(0, top, 0, bot);
+      if (citrus) {
+        // 노란빛 도는 채도 낮은 네온그린 → 살구 → 주황
+        lg.addColorStop(0, "#d3d89a"); lg.addColorStop(0.3, "#dcdc9c"); lg.addColorStop(0.58, "#ecd0a6");
+        lg.addColorStop(0.8, "#efbd92"); lg.addColorStop(1, "#ea9f6c");
+      } else {
+        // 라벤더 회색 → 피치 (하늘색·분홍 삭제)
+        lg.addColorStop(0, "#c8c7d0"); lg.addColorStop(0.35, "#bfbec9"); lg.addColorStop(0.6, "#cbc5c2");
+        lg.addColorStop(0.82, "#d8bba6"); lg.addColorStop(1, "#dcae94");
+      }
+      e.fillStyle = lg; e.fill();
+      if (citrus) {
+        glow(cx, H * 0.22, W * 0.36, "rgba(222,232,150,0.55)");
+        glow(cx, H * 0.55, W * 0.3, "rgba(255,255,255,0.3)");
+        glow(cx, H * 0.8, W * 0.42, "rgba(240,150,90,0.4)");
+      } else {
+        glow(cx, H * 0.55, W * 0.3, "rgba(255,255,255,0.35)");
+        glow(cx, H * 0.8, W * 0.4, "rgba(240,170,120,0.45)");
+      }
+    }
     // 블록
     const d = dotCv.getContext("2d");
     d.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -604,6 +622,17 @@
     fields.forEach((el, i) => (el.textContent = keep[i]));
   }
 
+  // 연락처가 나올 때 문구가 위로 올라가 (문구+연락처) 묶음이 가운데에 오도록
+  const phraseBox = document.querySelector(".phrase");
+  const contactBox = document.querySelector(".contact");
+  const GAP = 26, CONTACT_H = 15;
+  let SHIFT = (GAP + CONTACT_H) / 2;
+  function measureCenter() {
+    const ph = 14 * 1.1 + 12; // 문구 한 줄 높이 (span 위아래 여백 포함)
+    SHIFT = (GAP + CONTACT_H) / 2;
+    contactBox.style.top = `calc(50% + ${(ph / 2 - SHIFT + GAP).toFixed(1)}px)`;
+  }
+
   function drawText(t) {
     fields.forEach((el, i) => {
       // 하나씩 차례로 가운데에 등장
@@ -615,6 +644,8 @@
       el.style.transform = m >= 1 ? "" : `translate(${(dx * (1 - m)).toFixed(1)}px, ${(dy * (1 - m)).toFixed(1)}px)`;
     });
     set(phraseEl, phraseAt(t));
+    const up = ease(prog(t, T.contact - 0.2, T.contact + 0.7));
+    phraseBox.style.transform = up > 0 ? `translateY(${(-SHIFT * up).toFixed(1)}px)` : "";
     contact.forEach((el, i) => set(el, scramble("", el.dataset.t, T.contact + i * 0.15, T.contact + 1.2 + i * 0.15, t, 300 + i)));
   }
 

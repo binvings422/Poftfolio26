@@ -64,17 +64,17 @@ a { color: inherit; text-decoration: none; cursor: crosshair; }
 }
 /* 연락처는 문구 아래 고정 (문구 위치가 흔들리지 않게) */
 .contact {
-  position: absolute; left: 0; right: 0; top: calc(50% + 40px);
-  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  position: absolute; left: var(--pad); right: var(--pad); top: calc(50% + 20px);
+  display: flex; flex-direction: row; justify-content: space-between; align-items: baseline;
   font-size: var(--fs-s); font-weight: 500; line-height: 1; white-space: pre;
   pointer-events: auto;
 }
 .contact a {
-  background-color: var(--chip); padding: 2px 6px;
-  background-image: linear-gradient(currentColor, currentColor); background-size: 0 1px; background-repeat: no-repeat; background-position: 6px calc(100% - 2px);
+  background-color: var(--chip); padding: 2px 0;
+  background-image: linear-gradient(currentColor, currentColor); background-size: 0 1px; background-repeat: no-repeat; background-position: 0 calc(100% - 1px);
   transition: background-size .3s;
 }
-.contact a:hover { background-size: calc(100% - 12px) 1px; }
+.contact a:hover { background-size: 100% 1px; }
 
 /* 분야 목록: 위 양쪽 2개, 아래 양쪽과 가운데 3개 */
 .fields { list-style: none; font-size: var(--fs-s); font-weight: 500; line-height: 1; text-transform: uppercase; white-space: pre; }
@@ -100,7 +100,7 @@ body[data-type="helvetica"] .phrase {
   font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 26px; letter-spacing: -0.025em; text-transform: capitalize; font-weight: 400;
 }
-body[data-type="helvetica"] .contact { top: calc(50% + 32px); }
+
 /* 메인 문구 폰트 비교: ?type=megumi | signifier | typewriter | courier
    (기기에 설치된 폰트로 표시. Megumi·Signifier 는 웹폰트 라이선스 필요) */
 body[data-type="megumi"] .phrase,
@@ -111,8 +111,7 @@ body[data-type="megumi"] .phrase { font-family: "Megumi Ultra Light", "Megumi Ul
 body[data-type="signifier"] .phrase { font-family: "Test Signifier VF", "Test Signifier", "Signifier", serif; font-weight: 300; font-size: 26px; }
 body[data-type="typewriter"] .phrase { font-family: "American Typewriter", "AmericanTypewriter", serif; font-weight: 400; font-size: 22px; }
 body[data-type="courier"] .phrase { font-family: "Courier", "Courier New", monospace; font-weight: 400; font-size: 18px; }
-body[data-type="megumi"] .contact, body[data-type="signifier"] .contact,
-body[data-type="typewriter"] .contact { top: calc(50% + 30px); }
+
 
 body[data-theme="red"] { --bg: #e2231a; --ink: #ffffff; --text: #ffffff; }
 
