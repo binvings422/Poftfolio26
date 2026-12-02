@@ -1,9 +1,10 @@
 /* ── 티저 페이지 (연핑크 배경 / 검정 고정폭 글자) ── */
 :root {
-  --bg: #ffffff;
-  --ink: #8a8a8a;   /* 글자·선 색 (회색) */
+  --bg: #eceaf0;
+  --ink: #565b6c;   /* 톱니 선: 만년필 잉크 같은 푸른 회색 */
   --ink-soft: rgba(138, 138, 138, .6);
-  --text: #6b6b6b;  /* 글자는 조금 더 짙은 회색 (가독성) */
+  --text: #5e5e66;  /* 글자 */
+  --chip: transparent; /* 글자 뒤 블록 (없음) */
   --line-w: 0.55;   /* 톱니 선 두께 배수 */
   --line-a: 0.8;    /* 톱니 선 진하기 */
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -36,12 +37,19 @@ a { color: inherit; text-decoration: none; cursor: crosshair; }
 @media (max-width: 600px), (max-aspect-ratio: 390/844) {
   .stage { left: 0; right: 0; width: 100%; transform: none; aspect-ratio: auto; }
 }
-.gears { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.gears, .bgfx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* 배경 그라디언트는 크게 흐리게, 색 블록은 살짝만 흐리게 + 빛 번짐 */
+.bgfx.egg { filter: blur(28px); transform: scale(1.06); }
+.bgfx.dots { display: none; } /* 가운데 세로 색 블록 (삭제) */
+@keyframes glow { from { opacity: .82; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bgfx.dots { animation: none; } }
 
 /* 글자 뒤에 배경색 판을 깔아서 선 위에서도 읽히게 */
-.fields li {
-  background: var(--bg); padding: 4px 6px; margin: -4px -6px;
+/* 글자 뒤 배경 블록: 반투명 흰 판 + 뒤를 살짝 흐리게 */
+.fields li, .phrase span {
+  background: var(--chip); padding: 4px 6px; margin: -4px -6px;
 }
+.phrase span { padding: 6px 8px; margin: 0; display: inline-block; }
 /* 연락처는 한 장의 배경 판 위에 */
 /* 가운데 문구 + 연락처 */
 .center {
@@ -62,7 +70,7 @@ a { color: inherit; text-decoration: none; cursor: crosshair; }
   pointer-events: auto;
 }
 .contact a {
-  background-color: var(--bg); padding: 2px 6px;
+  background-color: var(--chip); padding: 2px 6px;
   background-image: linear-gradient(currentColor, currentColor); background-size: 0 1px; background-repeat: no-repeat; background-position: 6px calc(100% - 2px);
   transition: background-size .3s;
 }

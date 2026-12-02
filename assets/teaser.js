@@ -89,7 +89,7 @@
   ];
 
   // 간소화: 아래 목록에 있는 바퀴만 그림 (지우거나 다시 넣어 개수 조절)
-  const USE = ["A", "K", "B", "B2", "E", "E2", "F", "N", "P"];
+  const USE = ["A", "K", "B", "B2", "E", "E2", "F", "L", "N", "P"];
   function buildGears() {
     const map = {}, list = [];
     for (const s of SPEC.filter((g) => USE.includes(g.id))) {
@@ -130,6 +130,55 @@
     S = Math.min(W / 390, H / 844 * 1.08);
     OX = (W - 390 * S) / 2; OY = (H - 844 * S) / 2;
     gridCache = null;
+    drawBackground();
+  }
+
+
+  // ─────────────────────────────────────────────
+  // 0) 배경: 달걀 모양 타원 그라디언트 + 가운데 세로로 빛나는 색 블록
+  // ─────────────────────────────────────────────
+  const eggCv = document.getElementById("bg-egg"), dotCv = document.getElementById("bg-dots");
+  const BLOCKS = ["#f6b59a", "#8b2be2", "#b9f5a2", "#33c6ff", "#f2c230", "#7a3fe6", "#e9e2a0", "#ff86a6", "#1f9b8b",
+    "#ffffff", "#b3303c", "#f59b2a", "#e883d3", "#f6f1b4", "#9a9de8", "#ff4f7a", "#ffe04a", "#f0a040"];
+  function drawBackground() {
+    if (!eggCv) return;
+    for (const c of [eggCv, dotCv]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+    const e = eggCv.getContext("2d");
+    e.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // 바탕 (가장자리 옅은 라벤더 회색)
+    e.fillStyle = "#eceaf0"; e.fillRect(0, 0, W, H);
+    // 달걀: 위는 조금 좁고 아래는 둥글게
+    const cx = W / 2, top = H * 0.02, bot = H * 0.985, hw = W * 0.47;
+    e.beginPath();
+    e.moveTo(cx, top);
+    e.bezierCurveTo(cx + hw * 0.95, top, cx + hw * 1.08, H * 0.55, cx + hw * 0.96, H * 0.74);
+    e.bezierCurveTo(cx + hw * 0.82, bot, cx - hw * 0.82, bot, cx - hw * 0.96, H * 0.74);
+    e.bezierCurveTo(cx - hw * 1.08, H * 0.55, cx - hw * 0.95, top, cx, top);
+    e.closePath();
+    const lg = e.createLinearGradient(0, top, 0, bot);
+    lg.addColorStop(0, "#c2bdd0"); lg.addColorStop(0.35, "#b4b0c6"); lg.addColorStop(0.6, "#c5b3bb");
+    lg.addColorStop(0.82, "#d6b2a8"); lg.addColorStop(1, "#dcae94");
+    e.fillStyle = lg; e.fill();
+    // 위쪽 분홍빛, 가운데 하늘색 빛, 아래 주황빛
+    const glow = (x, y, r, col) => { const g = e.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, "rgba(255,255,255,0)"); e.fillStyle = g; e.fillRect(0, 0, W, H); };
+    glow(cx, H * 0.2, W * 0.32, "rgba(214,160,210,0.55)");
+    glow(cx, H * 0.33, W * 0.42, "rgba(170,225,245,0.65)");
+    glow(cx, H * 0.55, W * 0.3, "rgba(255,255,255,0.35)");
+    glow(cx, H * 0.8, W * 0.4, "rgba(240,170,120,0.45)");
+    // 블록
+    const d = dotCv.getContext("2d");
+    d.setTransform(dpr, 0, 0, dpr, 0, 0);
+    d.clearRect(0, 0, W, H);
+    const y0 = H * 0.205, y1 = H * 0.83, n = BLOCKS.length, sz = Math.max(8, W * 0.032);
+    BLOCKS.forEach((col, i) => {
+      const y = y0 + ((y1 - y0) * i) / (n - 1);
+      const edge = i === 0 || i === n - 1 ? 0.45 : 1;     // 맨 위·아래는 흐리게
+      const g = d.createRadialGradient(cx, y, 0, cx, y, sz * 2.6);
+      g.addColorStop(0, col); g.addColorStop(1, "rgba(255,255,255,0)");
+      d.globalAlpha = 0.55 * edge; d.fillStyle = g; d.fillRect(cx - sz * 3, y - sz * 3, sz * 6, sz * 6);
+      d.globalAlpha = edge; d.fillStyle = col; d.fillRect(cx - sz / 2, y - sz / 2, sz, sz);
+    });
+    d.globalAlpha = 1;
   }
 
   // ─────────────────────────────────────────────
@@ -138,7 +187,14 @@
   // 선 두께와 진하기 (THIN, FAINT 값으로 전체 조절)
   const cssNum = (n, d) => parseFloat(getComputedStyle(document.body).getPropertyValue(n)) || d;
   const THIN = cssNum("--line-w", 0.55), FAINT = cssNum("--line-a", 0.8); // teaser.css 에서 색 조합마다 조절
-  function line(w, a = 1) { ctx.lineWidth = (w * THIN) / S; ctx.globalAlpha = a * globalA * FAINT; }
+  // 만년필 느낌: 획마다 굵기가 조금씩 다르고(펜 압력), 가장자리가 살짝 번짐
+  let strokeN = 0;
+  function line(w, a = 1) {
+    strokeN++;
+    const press = 0.7 + 0.75 * hash(strokeN, 77);
+    ctx.lineWidth = (w * THIN * press) / S;
+    ctx.globalAlpha = a * globalA * FAINT * (0.8 + 0.2 * hash(strokeN, 78));
+  }
   let globalA = 1;
 
   // 원 (f: 그려진 비율)
@@ -377,13 +433,13 @@
     });
     line(0.6);
     NODES.forEach((n, i) => { if (hash(i, 15) < 0.4) { const [x, y] = nodePos(n, t); circle(x, y, 1.4 + hash(i, 16) * 2, f); } });
-    // 십자
-    line(0.7);
+    // 흩어진 숫자 (예전 x 표시 자리)
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
     CROSSES.forEach((c, i) => {
       if (hash(i, 25) > f) return;
-      ctx.save(); ctx.translate(c.x, c.y); if (c.rot) ctx.rotate(Math.PI / 4);
-      ctx.beginPath(); ctx.moveTo(-c.s, 0); ctx.lineTo(c.s, 0); ctx.moveTo(0, -c.s); ctx.lineTo(0, c.s); ctx.stroke();
-      ctx.restore();
+      ctx.globalAlpha = globalA * FAINT * 0.9;
+      ctx.font = `${Math.round(6 + c.s * 1.4)}px ${MONO}`;
+      ctx.fillText("0142739"[(hash(i, 26) * 7) | 0], c.x, c.y);
     });
     // 왼쪽 아래로 흩날리는 작은 원
     line(0.6);
@@ -461,13 +517,38 @@
     ctx.setTransform(dpr * S, 0, 0, dpr * S, dpr * OX, dpr * OY);
     ctx.strokeStyle = INK; ctx.fillStyle = INK;
     ctx.lineJoin = "round"; ctx.lineCap = "round";
+    strokeN = 0;
+    // 잉크 번짐
+    ctx.shadowColor = INK; ctx.shadowBlur = 1.4 * dpr;
     globalA = lerp(1, 0.72, ease(prog(t, T.dim[0], T.dim[1])));
     // drawGrid(t); // 팔각 격자 (간소화하면서 끔)
     drawWeb(t);
     GEARS.forEach((g) => drawGear(g, t));
     drawBalance(t);
     drawLabels(t);
+    ctx.shadowBlur = 0;
+    // 잉크가 종이에 덜 묻은 듯한 결 (고정된 거친 무늬로 살짝 지움)
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "destination-out";
     ctx.globalAlpha = 1;
+    ctx.fillStyle = grainPattern();
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+  }
+
+  let GRAIN = null;
+  function grainPattern() {
+    if (GRAIN) return GRAIN;
+    const c = document.createElement("canvas"); c.width = c.height = 160;
+    const g = c.getContext("2d"), img = g.createImageData(160, 160);
+    for (let i = 0; i < 160 * 160; i++) {
+      const v = hash(i, 91), v2 = hash(i >> 2, 92); // 작은 점 + 조금 큰 얼룩
+      img.data[i * 4 + 3] = v > 0.82 ? 150 + v * 100 : v2 > 0.9 ? 90 : 0;
+    }
+    g.putImageData(img, 0, 0);
+    GRAIN = ctx.createPattern(c, "repeat");
+    return GRAIN;
   }
 
   // ─────────────────────────────────────────────
