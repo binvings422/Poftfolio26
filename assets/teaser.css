@@ -1,8 +1,9 @@
 /* ── 티저 페이지 (연핑크 배경 / 검정 고정폭 글자) ── */
 :root {
-  --bg: #e2231a;
-  --ink: #ffffff;   /* 글자·선 색 (흰색) */
-  --ink-soft: rgba(255, 255, 255, .6);
+  --bg: #ffffff;
+  --ink: #8a8a8a;   /* 글자·선 색 (회색) */
+  --ink-soft: rgba(138, 138, 138, .6);
+  --text: #6b6b6b;  /* 글자는 조금 더 짙은 회색 (가독성) */
   --line-w: 0.55;   /* 톱니 선 두께 배수 */
   --line-a: 0.8;    /* 톱니 선 진하기 */
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -21,7 +22,7 @@ body {
 }
 a { color: inherit; text-decoration: none; cursor: crosshair; }
 ::selection { background: var(--ink); color: var(--bg); }
-.stage { color: var(--ink); }
+.stage { color: var(--text, var(--ink)); }
 
 /* 모바일 비율 화면. PC에서는 가운데에 띄우고 바깥은 검정 */
 .stage {
@@ -49,14 +50,13 @@ a { color: inherit; text-decoration: none; cursor: crosshair; }
   text-transform: uppercase; pointer-events: none;
 }
 .phrase {
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-size: 26px; font-weight: 500; line-height: 1.1; letter-spacing: -0.025em;
-  text-transform: none;
+  font-family: var(--mono); font-size: 14px; font-weight: 500;
+  line-height: 1.1; letter-spacing: 0.01em; text-transform: uppercase;
   white-space: pre; text-align: center;
 }
 /* 연락처는 문구 아래 고정 (문구 위치가 흔들리지 않게) */
 .contact {
-  position: absolute; left: 0; right: 0; top: calc(50% + 32px);
+  position: absolute; left: 0; right: 0; top: calc(50% + 24px);
   display: flex; flex-direction: column; align-items: center; gap: 2px;
   font-size: var(--fs-s); line-height: 1; white-space: pre;
   pointer-events: auto;
@@ -84,18 +84,19 @@ a { color: inherit; text-decoration: none; cursor: crosshair; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* 다른 색 시안: 주소 뒤 ?ink=black 또는 ?ink=gray */
-body[data-ink="black"] { --ink: #141012; --ink-soft: rgba(20,16,18,.55); }
-body[data-ink="gray"]  { --ink: #8e8a8a; --ink-soft: rgba(142,138,138,.6); }
+body[data-ink="black"] { --ink: #141012; --text: #141012; --ink-soft: rgba(20,16,18,.55); }
+body[data-ink="gray"]  { --ink: #8e8a8a; --text: #8e8a8a; --ink-soft: rgba(142,138,138,.6); }
 
-/* 메인 문구 고정폭 버전: 주소 뒤 ?type=mono */
-body[data-type="mono"] .phrase {
-  font-family: var(--mono); font-size: 14px; font-weight: 500;
-  letter-spacing: 0.01em; text-transform: uppercase;
+/* 메인 문구 Helvetica 버전: 주소 뒤 ?type=helvetica */
+body[data-type="helvetica"] .phrase {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 26px; letter-spacing: -0.025em; text-transform: none;
 }
-body[data-type="mono"] .contact { top: calc(50% + 24px); }
+body[data-type="helvetica"] .contact { top: calc(50% + 32px); }
+body[data-theme="red"] { --bg: #e2231a; --ink: #ffffff; --text: #ffffff; }
 
 /* 색 조합 시안: 주소 뒤 ?theme=이름 */
-body[data-theme="green"]  { --bg: #b8ff3a; --ink: #5c5c5c; --line-a: 0.9; }
-body[data-theme="cobalt"] { --bg: #1f3dff; --ink: #ffffff; }
-body[data-theme="paper"]  { --bg: #eeebe4; --ink: #1a1a1a; --line-a: 0.7; }
-body[data-theme="black"]  { --bg: #0e0e0e; --ink: #b8ff3a; --line-a: 0.75; }
+body[data-theme="green"]  { --bg: #b8ff3a; --ink: #5c5c5c; --text: #5c5c5c; --line-a: 0.9; }
+body[data-theme="cobalt"] { --bg: #1f3dff; --ink: #ffffff; --text: #ffffff; }
+body[data-theme="paper"]  { --bg: #eeebe4; --ink: #1a1a1a; --text: #1a1a1a; --line-a: 0.7; }
+body[data-theme="black"]  { --bg: #0e0e0e; --ink: #b8ff3a; --text: #b8ff3a; --line-a: 0.75; }

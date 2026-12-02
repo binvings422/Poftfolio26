@@ -14,7 +14,7 @@
   // 번갈아 나오는 문장 (Assembling 뒤 단어만 바뀜)
   const LINES = ["Something is in the works", "All parts are moving", "Assembling ideas", "Assembling identities", "Assembling systems"];
   const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-  // 기본은 흰색. 다른 색 확인용: 주소 뒤 ?ink=black 또는 ?ink=gray
+  // 기본은 흰 배경 + 회색. 다른 색은 ?theme=red|green|cobalt|paper|black
   const inkParam = new URLSearchParams(location.search).get("ink");
   if (inkParam) document.body.dataset.ink = inkParam;
   // 메인 문구 고정폭 버전: ?type=mono
@@ -23,7 +23,7 @@
   // 색 조합 시안: ?theme=green | cobalt | paper | black
   const themeParam = new URLSearchParams(location.search).get("theme");
   if (themeParam) document.body.dataset.theme = themeParam;
-  let INK = getComputedStyle(document.body).getPropertyValue("--ink").trim() || "#ffffff";
+  let INK = getComputedStyle(document.body).getPropertyValue("--ink").trim() || "#8a8a8a";
   const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
 
   const T = {
@@ -70,7 +70,7 @@
     { id: "D", N: 26, mesh: "C2", ang: 64, style: "spoke", spokes: 5, label: 16 },
     { id: "E", N: 34, mesh: "A", ang: 102, style: "disc", label: 6 },
     { id: "E2", N: 12, on: "E", style: "plain" },
-    { id: "F", N: 66, mesh: "E2", ang: 72, style: "spoke", spokes: 5, label: 20, path: true },
+    { id: "F", N: 66, mesh: "E2", ang: 72, style: "spoke", spokes: 5, label: 20 },
     { id: "L", N: 28, mesh: "F", ang: 8, style: "spoke", spokes: 4, label: 22 },
     { id: "G", N: 18, mesh: "F", ang: 152, style: "plain" },
     { id: "G2", N: 52, on: "G", style: "window", label: 14 },
@@ -88,9 +88,11 @@
     { id: "Q", N: 30, mesh: "N", ang: 95, style: "spoke", spokes: 4 },
   ];
 
+  // 간소화: 아래 목록에 있는 바퀴만 그림 (지우거나 다시 넣어 개수 조절)
+  const USE = ["A", "K", "B", "B2", "E", "E2", "F", "N", "P"];
   function buildGears() {
     const map = {}, list = [];
-    for (const s of SPEC) {
+    for (const s of SPEC.filter((g) => USE.includes(g.id))) {
       const g = { ...s, r: (MOD * s.N) / 2 };
       if (s.mesh) {
         const p = map[s.mesh];
@@ -439,7 +441,7 @@
     // 축을 지나는 점선
     line(0.5, f);
     ctx.setLineDash([6, 3, 1.5, 3]);
-    const A = GEARS.find((g) => g.id === "A"), H2 = GEARS.find((g) => g.id === "H2");
+    const A = GEARS.find((g) => g.id === "A"), H2 = GEARS.find((g) => g.id === "N") || A;
     ctx.beginPath(); ctx.moveTo(A.x - 160, A.y - 90); ctx.lineTo(lerp(A.x - 160, A.x + 60, f), lerp(A.y - 90, A.y + 34, f)); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(H2.x + 140, H2.y + 40); ctx.lineTo(lerp(H2.x + 140, H2.x - 40, f), lerp(H2.y + 40, H2.y - 12, f)); ctx.stroke();
     ctx.setLineDash([]);
@@ -460,7 +462,7 @@
     ctx.strokeStyle = INK; ctx.fillStyle = INK;
     ctx.lineJoin = "round"; ctx.lineCap = "round";
     globalA = lerp(1, 0.72, ease(prog(t, T.dim[0], T.dim[1])));
-    drawGrid(t);
+    // drawGrid(t); // 팔각 격자 (간소화하면서 끔)
     drawWeb(t);
     GEARS.forEach((g) => drawGear(g, t));
     drawBalance(t);
