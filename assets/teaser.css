@@ -58,7 +58,7 @@ a { color: inherit; text-decoration: none; cursor: crosshair; }
   text-transform: uppercase; pointer-events: none;
 }
 .phrase {
-  font-family: var(--mono); font-size: 17px; font-weight: 500;
+  font-family: var(--mono); font-size: var(--fs-s); font-weight: 500;
   line-height: 1.1; letter-spacing: 0.01em; text-transform: uppercase;
   white-space: pre; text-align: left;
   /* 왼쪽 정렬: 모서리 글씨·메일과 같은 왼쪽 여백 (span 좌우 여백 8px 보정) */
