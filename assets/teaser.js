@@ -12,7 +12,7 @@
 // ─────────────────────────────────────────────
 (() => {
   // 번갈아 나오는 문장 (Assembling 뒤 단어만 바뀜)
-  const LINES = ["Something is in the works", "All parts are moving", "Assembling ideas", "Assembling identities", "Assembling systems"];
+  const LINES = ["Something is in the works", "All parts are moving", "Assembling ideas", "Assembling identities", "Assembling visual systems"];
   const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   // 기본은 흰 배경 + 회색. 다른 색은 ?theme=red|green|cobalt|paper|black
   const inkParam = new URLSearchParams(location.search).get("ink");
