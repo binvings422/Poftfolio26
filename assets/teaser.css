@@ -121,3 +121,7 @@ body[data-theme="green"]  { --bg: #b8ff3a; --ink: #5c5c5c; --text: #5c5c5c; --li
 body[data-theme="cobalt"] { --bg: #1f3dff; --ink: #ffffff; --text: #ffffff; }
 body[data-theme="paper"]  { --bg: #eeebe4; --ink: #1a1a1a; --text: #1a1a1a; --line-a: 0.7; }
 body[data-theme="black"]  { --bg: #0e0e0e; --ink: #b8ff3a; --text: #b8ff3a; --line-a: 0.75; }
+
+/* 글씨 잉크 질감: index.html 의 SVG filter#ink. ?inktext=off 로 끄기 */
+.phrase span, .contact a, .fields li { filter: url(#ink); }
+body[data-inktext="off"] .phrase span, body[data-inktext="off"] .contact a, body[data-inktext="off"] .fields li { filter: none; }

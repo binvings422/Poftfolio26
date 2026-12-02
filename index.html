@@ -11,12 +11,23 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" />
-  <link rel="stylesheet" href="assets/teaser.css?v=202612021915" />
+  <link rel="stylesheet" href="assets/teaser.css?v=202612021925" />
 </head>
 <body class="teaser">
   <div class="stage" id="stage">
   <!-- 티저 페이지. 포트폴리오 본 페이지는 portfolio.html 에 있습니다.
        오픈할 때: 이 파일을 지우고 portfolio.html 을 index.html 로 이름을 바꾸면 됩니다. -->
+  <!-- 글씨 잉크 질감 (톱니 선과 같은 만년필 느낌) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <filter id="ink" x="-5%" y="-20%" width="110%" height="140%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="7" result="rough" />
+      <feDisplacementMap in="SourceGraphic" in2="rough" scale="1.1" xChannelSelector="R" yChannelSelector="G" result="edge" />
+      <feGaussianBlur in="edge" stdDeviation="0.22" result="bleed" />
+      <feTurbulence type="fractalNoise" baseFrequency="1.8" numOctaves="1" seed="3" result="grain" />
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.6 0 0 0 2.45" result="mask" />
+      <feComposite in="bleed" in2="mask" operator="in" />
+    </filter>
+  </svg>
   <canvas class="bgfx egg" id="bg-egg" aria-hidden="true"></canvas>
   <canvas class="bgfx dots" id="bg-dots" aria-hidden="true"></canvas>
   <canvas class="gears" id="gears" aria-hidden="true"></canvas>
@@ -37,6 +48,6 @@
   </ul>
   </div>
 
-  <script src="assets/teaser.js?v=202612021915"></script>
+  <script src="assets/teaser.js?v=202612021925"></script>
 </body>
 </html>

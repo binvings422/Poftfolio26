@@ -20,6 +20,8 @@
   // 메인 문구 고정폭 버전: ?type=mono
   const typeParam = new URLSearchParams(location.search).get("type");
   if (typeParam) document.body.dataset.type = typeParam;
+  const inkText = new URLSearchParams(location.search).get("inktext");
+  if (inkText) document.body.dataset.inktext = inkText;
   // 색 조합 시안: ?theme=green | cobalt | paper | black
   const themeParam = new URLSearchParams(location.search).get("theme");
   if (themeParam) document.body.dataset.theme = themeParam;
