@@ -101,6 +101,19 @@ body[data-type="helvetica"] .phrase {
   font-size: 26px; letter-spacing: -0.025em; text-transform: none;
 }
 body[data-type="helvetica"] .contact { top: calc(50% + 32px); }
+/* 메인 문구 폰트 비교: ?type=megumi | signifier | typewriter | courier
+   (기기에 설치된 폰트로 표시. Megumi·Signifier 는 웹폰트 라이선스 필요) */
+body[data-type="megumi"] .phrase,
+body[data-type="signifier"] .phrase,
+body[data-type="typewriter"] .phrase,
+body[data-type="courier"] .phrase { text-transform: capitalize; letter-spacing: 0; line-height: 1.15; }
+body[data-type="megumi"] .phrase { font-family: "Megumi Ultra Light", "Megumi UltraLight", "Megumi", serif; font-weight: 200; font-size: 30px; }
+body[data-type="signifier"] .phrase { font-family: "Test Signifier VF", "Test Signifier", "Signifier", serif; font-weight: 300; font-size: 26px; }
+body[data-type="typewriter"] .phrase { font-family: "American Typewriter", "AmericanTypewriter", serif; font-weight: 400; font-size: 22px; }
+body[data-type="courier"] .phrase { font-family: "Courier", "Courier New", monospace; font-weight: 400; font-size: 18px; }
+body[data-type="megumi"] .contact, body[data-type="signifier"] .contact,
+body[data-type="typewriter"] .contact { top: calc(50% + 30px); }
+
 body[data-theme="red"] { --bg: #e2231a; --ink: #ffffff; --text: #ffffff; }
 
 /* 색 조합 시안: 주소 뒤 ?theme=이름 */
