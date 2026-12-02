@@ -1,44 +1,74 @@
-/* ── 티저 페이지 (빨강 배경 / 흰 고정폭 글자) ── */
+/* ── 티저 페이지 (연핑크 배경 / 검정 고정폭 글자) ── */
 :root {
-  --red: #e2231a;
-  --white: #ffffff;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", "Liberation Mono", "Courier New", monospace;
+  --bg: #f7d6e4;
+  --ink: #141012;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --pad: clamp(16px, 2.2vw, 32px);
   --fs: clamp(12px, 0.95vw, 15px);
+  --fs-s: clamp(11px, 0.8vw, 13px);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { height: 100%; }
 body {
-  background: var(--red); color: var(--white);
+  background: var(--bg); color: var(--ink);
   font-family: var(--mono);
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
 }
+a { color: inherit; text-decoration: none; cursor: crosshair; }
+::selection { background: var(--ink); color: var(--bg); }
 
-#shapes { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-
-.words { position: fixed; inset: 0; pointer-events: none; }
-.words span {
-  position: absolute; left: 0; top: 50%;
-  font-size: var(--fs); line-height: 1; letter-spacing: 0;
-  text-transform: uppercase; white-space: pre;
-  transform: translate(0, -50%);
-  will-change: transform;
+/* 아스키 꽃 */
+.flower {
+  position: fixed; inset: 0; margin: 0;
+  font-family: var(--mono); font-weight: 500; font-size: 10px; line-height: 10px; letter-spacing: 0;
+  color: var(--ink);
+  white-space: pre; overflow: hidden;
+  user-select: none; pointer-events: none;
+  will-change: opacity, filter;
 }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.meta {
-  position: fixed; z-index: 2;
-  font-family: var(--mono); font-size: 11px; letter-spacing: 0.02em; text-transform: uppercase;
-  color: inherit;
+/* 가운데 문구 + 연락처 */
+.center {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-transform: uppercase; pointer-events: none;
 }
-.tl { top: var(--pad); left: var(--pad); }
-.tr { top: var(--pad); right: var(--pad); }
-.bl { bottom: var(--pad); left: var(--pad); }
-.br { bottom: var(--pad); right: var(--pad); }
-a.meta { text-decoration: none; }
-a.meta:hover { text-decoration: underline; text-underline-offset: 3px; }
+.phrase {
+  display: flex; gap: 1ch; justify-content: center;
+  font-size: var(--fs); font-weight: 500; line-height: 1; letter-spacing: 0.01em;
+  white-space: pre;
+}
+.contact {
+  display: grid; grid-template-columns: auto auto; gap: 8px 2ch;
+  margin-top: 36px;
+  font-size: var(--fs-s); line-height: 1; white-space: pre;
+  pointer-events: auto;
+}
+.contact div { display: contents; }
+.contact dt { opacity: .45; text-align: right; }
+.contact a { background-image: linear-gradient(currentColor, currentColor); background-size: 0 1px; background-repeat: no-repeat; background-position: 0 100%; padding-bottom: 2px; transition: background-size .3s; }
+.contact a:hover { background-size: 100% 1px; }
+
+/* 하단 좌우 분야 목록: 왼쪽 3개, 오른쪽 2개 (아래 맞춤) */
+.fields {
+  position: fixed; left: var(--pad); right: var(--pad); bottom: var(--pad);
+  display: grid; grid-template-columns: auto auto; justify-content: space-between;
+  gap: 8px 2ch;
+  list-style: none;
+  font-size: var(--fs-s); line-height: 1; text-transform: uppercase; white-space: pre;
+}
+.fields li:nth-child(1) { grid-area: 1 / 1; }
+.fields li:nth-child(2) { grid-area: 2 / 1; }
+.fields li:nth-child(3) { grid-area: 3 / 1; }
+.fields li:nth-child(4) { grid-area: 2 / 2; text-align: right; }
+.fields li:nth-child(5) { grid-area: 3 / 2; text-align: right; }
 @supports (padding: env(safe-area-inset-bottom)) {
-  .bl, .br { bottom: calc(var(--pad) + env(safe-area-inset-bottom)); }
+  .fields { bottom: calc(var(--pad) + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 760px) {
+  .flower { font-size: 7px; line-height: 7px; }
+  .contact { margin-top: 28px; }
 }

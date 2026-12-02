@@ -26,6 +26,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 a { color: inherit; text-decoration: none; }
+/* 클릭 가능한 곳은 손 모양 대신 십자 커서 */
+a, button, [role="button"], label { cursor: crosshair; }
 ol, ul { list-style: none; }
 
 /* ── Header ───────────────────── */
@@ -87,7 +89,7 @@ ol, ul { list-style: none; }
   font-size: var(--fs-s);
 }
 .filters button {
-  font: inherit; color: var(--muted); background: none; border: 0; cursor: pointer; padding: 0;
+  font: inherit; color: var(--muted); background: none; border: 0; cursor: crosshair; padding: 0;
 }
 .filters button sup { font-size: 0.75em; margin-left: 2px; }
 .filters button:hover:not(:disabled), .filters button[aria-pressed="true"] { color: var(--fg); }
