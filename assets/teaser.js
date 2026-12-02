@@ -471,7 +471,10 @@
       const lock = t0 + (t1 - t0) * (0.2 + 0.5 * (i / n) + 0.3 * hash(seed, i));
       if (t >= lock || (from[i] && from[i] === to[i])) s += to[i] || "";
       else if (to[i] === " ") s += " ";
-      else s += GLYPHS[(hash(seed * 7 + i, tick) * GLYPHS.length) | 0];
+      else {
+        const c = GLYPHS[(hash(seed * 7 + i, tick) * GLYPHS.length) | 0];
+        s += to[i] && to[i] !== to[i].toUpperCase() ? c.toLowerCase() : c; // 소문자 자리는 소문자로
+      }
     }
     return s;
   }
