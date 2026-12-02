@@ -173,8 +173,8 @@
         lg.addColorStop(0.8, "#efbd92"); lg.addColorStop(1, "#ea9f6c");
       } else {
         // 라벤더 회색 → 피치 (하늘색·분홍 삭제)
-        lg.addColorStop(0, "#c8c7d0"); lg.addColorStop(0.5, "#bfbec9"); lg.addColorStop(0.72, "#c8c4c6");
-        lg.addColorStop(0.89, "#d8bba6"); lg.addColorStop(1, "#dcae94");
+        lg.addColorStop(0, "#c8c7d0"); lg.addColorStop(0.35, "#bfbec9"); lg.addColorStop(0.6, "#cbc6c6");
+        lg.addColorStop(0.82, "#d5c3b8"); lg.addColorStop(1, "#dbbca8");
       }
       e.fillStyle = lg; e.fill();
       if (citrus) {
@@ -183,7 +183,7 @@
         glow(cx, H * 0.8, W * 0.42, "rgba(240,150,90,0.4)");
       } else {
         glow(cx, H * 0.55, W * 0.3, "rgba(255,255,255,0.35)");
-        glow(cx, H * 0.88, W * 0.34, "rgba(240,170,120,0.42)");
+        glow(cx, H * 0.8, W * 0.4, "rgba(240,175,130,0.26)");
       }
     }
     // 블록
