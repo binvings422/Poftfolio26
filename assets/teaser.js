@@ -1,39 +1,43 @@
 // ─────────────────────────────────────────────
-// 티저 애니메이션
-// 0~3초   : 음영이 있는 아스키 꽃(칼라 릴리)이 바람에 좌우로 살랑 흔들림
-// 3초~    : 꽃이 흐려지며 배경으로 물러남 (계속 흔들림)
-//           하단 좌우에 분야 목록이 글자 스크램블로 나타남
-// 6초~    : 가운데 문구 SOMETHING EXCITING IS COMING
-//           가운데 단어는 EXCITING → CREATIVE → ••• 로 계속 바뀜
-// 8.5초~  : 문구 아래에 연락처
+// 티저 애니메이션: 서로 맞물려 도는 톱니바퀴 (특허 도면 같은 선화)
 //
+// 0~3초   : 팔각 격자, 톱니바퀴, 신경망 같은 선, 도면 번호가 선으로 그려지며 등장
+//           톱니는 실제로 이가 맞물리도록 계산되어 하나가 돌면 전체가 같이 돎
+// 3초~    : 장치는 계속 돌고 살짝 옅어짐
+//           하단 좌우 분야 목록 → 가운데 문구 → 연락처가 글자 스크램블로 등장
+//
+// 화면은 휴대폰 비율(390×844) 기준. PC에서는 가운데에 띄우고 바깥은 검정.
 // 글자는 index.html 의 data-t 값을 고치면 됩니다. 가운데 단어 목록은 아래 WORDS.
 // 주소 뒤에 ?t=초 를 붙이면 그 시점의 화면을 볼 수 있습니다 (예: ?t=2, ?t=12).
 // ─────────────────────────────────────────────
 (() => {
   const WORDS = ["exciting", "creative", "•••"];
   const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-  // 밝음 → 짙음 순서의 문자 (점 하나부터 꽉 찬 글자까지)
-  const RAMP = " .'`,:;-~=+<>icvxzrtfjoaeunsJ7YVZXUOQ0dbpqkhw#%8&$MW@";
+  const INK = "#141012";
+  const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
 
   const T = {
-    reveal: [0.0, 1.1],   // 꽃이 나타남
-    fade: [3.0, 4.4],     // 꽃이 흐려짐
-    fields: 3.4,          // 하단 목록 시작
+    build: [0.0, 3.0],    // 선이 그려지는 구간
+    dim: [3.2, 4.4],      // 장치가 옅어지는 구간
+    fields: 3.4,          // 하단 목록
     phrase: 5.8,          // 가운데 문구
     contact: 8.4,         // 연락처
     cycle: 10.4,          // 가운데 단어 바뀌기 시작
-    slot: 2.8,            // 단어 하나가 머무는 시간
+    slot: 2.8,
   };
 
-  const pre = document.getElementById("flower");
+  const stage = document.getElementById("stage");
+  const canvas = document.getElementById("gears");
+  let ctx = canvas.getContext("2d");
   const params = new URLSearchParams(location.search);
   const fixedT = params.has("t") ? parseFloat(params.get("t")) : null;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  const TAU = Math.PI * 2, RAD = Math.PI / 180;
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const prog = (t, a, b) => clamp((t - a) / (b - a));
   const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  const easeOut = (x) => 1 - Math.pow(1 - x, 3);
   const lerp = (a, b, k) => a + (b - a) * k;
   function hash(a, b = 0) {
     let h = (a * 374761393 + b * 668265263) | 0;
@@ -42,177 +46,417 @@
   }
 
   // ─────────────────────────────────────────────
-  // 1) 꽃: 보이지 않는 캔버스에 명암(흰색 = 짙은 잉크)으로 그린 뒤 글자로 바꿈
+  // 1) 기어열 설계 (390×844 기준 좌표)
+  //    mesh: 맞물리는 바퀴와 방향(도). on: 같은 축에 붙은 바퀴(같이 돎)
   // ─────────────────────────────────────────────
-  const off = document.createElement("canvas");
-  const g = off.getContext("2d", { willReadFrequently: true });
-  const SS = 2; // 한 글자 칸을 2×2 픽셀로 샘플링
-  let W = 0, H = 0, cw = 6, ch = 10, cols = 0, rows = 0, U = 1, GRAIN;
-
-  const ink = (v) => { const c = Math.round(clamp(v) * 255); return `rgb(${c},${c},${c})`; };
-
-  // 꽃 배치 (화면 비율 기준). bx: 줄기 시작, hx/hy: 꽃 위치, s: 크기, tilt: 기울기, ph: 흔들림 위상
-  const LAND = [
-    { bx: 0.40, hx: 0.27, hy: 0.52, s: 0.26, tilt: -0.6, ph: 0.0 },
-    { bx: 0.46, hx: 0.41, hy: 0.40, s: 0.29, tilt: -0.2, ph: 1.4 },
-    { bx: 0.53, hx: 0.58, hy: 0.44, s: 0.28, tilt: 0.25, ph: 2.3 },
-    { bx: 0.57, hx: 0.73, hy: 0.58, s: 0.24, tilt: 0.7, ph: 3.4 },
-    { bx: 0.49, hx: 0.50, hy: 0.66, s: 0.16, tilt: 0.05, ph: 4.4, bud: true },
+  const MOD = 2.3; // 이 크기 (모든 바퀴 공통이라 서로 맞물림)
+  const SPEC = [
+    { id: "A", N: 100, x: 262, y: 178, w: 0.09, style: "spoke", spokes: 6, dial: true, label: 2 },
+    { id: "K", N: 22, mesh: "A", ang: -28, style: "plain", label: 9 },
+    { id: "B", N: 20, mesh: "A", ang: 196, style: "plain", label: 4 },
+    { id: "B2", N: 54, on: "B", style: "window", label: 3 },
+    { id: "C", N: 14, mesh: "B2", ang: 118, style: "plain" },
+    { id: "C2", N: 46, on: "C", style: "disc", label: 13 },
+    { id: "D", N: 26, mesh: "C2", ang: 64, style: "spoke", spokes: 5, label: 16 },
+    { id: "E", N: 34, mesh: "A", ang: 102, style: "disc", label: 6 },
+    { id: "E2", N: 12, on: "E", style: "plain" },
+    { id: "F", N: 66, mesh: "E2", ang: 72, style: "spoke", spokes: 5, label: 20, path: true },
+    { id: "L", N: 28, mesh: "F", ang: 8, style: "spoke", spokes: 4, label: 22 },
+    { id: "G", N: 18, mesh: "F", ang: 152, style: "plain" },
+    { id: "G2", N: 52, on: "G", style: "window", label: 14 },
+    { id: "H", N: 22, mesh: "G2", ang: 104, style: "plain" },
+    { id: "H2", N: 72, on: "H", style: "spoke", spokes: 6, label: 30, dial: true },
+    { id: "I", N: 16, mesh: "H2", ang: 18, style: "plain", label: 34 },
+    { id: "I2", N: 40, on: "I", style: "disc" },
+    { id: "J", N: 38, mesh: "H2", ang: 212, style: "disc", label: 33 },
+    { id: "M", N: 24, mesh: "J", ang: 120, style: "spoke", spokes: 4 },
+    // 아래쪽 두 번째 장치 (밸런스 휠 쪽)
+    { id: "N", N: 58, x: 120, y: 712, w: -0.16, style: "window", label: 40 },
+    { id: "O", N: 16, mesh: "N", ang: -30, style: "plain" },
+    { id: "O2", N: 40, on: "O", style: "spoke", spokes: 5, label: 42 },
+    { id: "P", N: 22, mesh: "N", ang: 205, style: "disc", label: 44 },
+    { id: "Q", N: 30, mesh: "N", ang: 95, style: "spoke", spokes: 4 },
   ];
-  const PORT = [
-    { bx: 0.40, hx: 0.24, hy: 0.46, s: 0.29, tilt: -0.5, ph: 0.0 },
-    { bx: 0.47, hx: 0.48, hy: 0.36, s: 0.31, tilt: -0.08, ph: 1.4 },
-    { bx: 0.55, hx: 0.72, hy: 0.45, s: 0.27, tilt: 0.42, ph: 2.3 },
-    { bx: 0.52, hx: 0.60, hy: 0.60, s: 0.19, tilt: 0.25, ph: 3.4, bud: true },
-  ];
-  const LEAVES = [
-    { bx: 0.34, len: 0.42, dir: -1, w: 0.07, ph: 0.6 },
-    { bx: 0.63, len: 0.38, dir: 1, w: 0.065, ph: 2.0 },
-    { bx: 0.45, len: 0.30, dir: -1, w: 0.05, ph: 3.1 },
-    { bx: 0.56, len: 0.27, dir: 1, w: 0.045, ph: 4.0 },
-  ];
 
-  // 바람: 느린 흔들림 + 짧은 살랑임
-  const sway = (t, ph, amp = 1) =>
-    amp * (0.075 * Math.sin((t / 3.4) * Math.PI * 2 + ph) + 0.025 * Math.sin((t / 1.25) * Math.PI * 2 + ph * 1.7));
+  function buildGears() {
+    const map = {}, list = [];
+    for (const s of SPEC) {
+      const g = { ...s, r: (MOD * s.N) / 2 };
+      if (s.mesh) {
+        const p = map[s.mesh];
+        const th = s.ang * RAD, d = p.r + g.r;
+        g.x = p.x + Math.cos(th) * d; g.y = p.y + Math.sin(th) * d;
+        g.w = (-p.w * p.N) / g.N;
+        // 이와 홈이 정확히 맞물리도록 시작 각도 계산
+        g.phi0 = th + Math.PI + (p.N / g.N) * (th - p.phi0) - Math.PI / g.N;
+      } else if (s.on) {
+        const p = map[s.on];
+        g.x = p.x; g.y = p.y; g.w = p.w; g.phi0 = p.phi0 + 0.3;
+        g.compound = true;
+      } else {
+        g.phi0 = 0;
+      }
+      g.appear = 0.15 + hash(list.length, 3) * 1.4; // 등장 시간
+      map[g.id] = g; list.push(g);
+    }
+    // 큰 바퀴를 먼저 그리고 작은 바퀴를 위에
+    return list.sort((a, b) => b.r - a.r);
+  }
+  const GEARS = buildGears();
 
-  // 칼라 릴리 꽃잎(옆모습). 원점 = 꽃 밑동, 위쪽이 -y
-  function spathe(s, bud) {
-    const k = bud ? 0.55 : 1;
-    // 바깥 꽃잎 (원통처럼 보이도록 좌우 그라디언트)
-    g.beginPath();
-    g.moveTo(0, 0);
-    g.bezierCurveTo(-0.32 * s, -0.22 * s, -0.56 * s * k, -0.66 * s, -0.44 * s * k, -1.0 * s);
-    g.bezierCurveTo(-0.26 * s * k, -1.16 * s, 0.06 * s, -1.1 * s, 0.34 * s * k, -1.38 * s);
-    g.bezierCurveTo(0.26 * s * k, -1.02 * s, 0.30 * s * k, -0.52 * s, 0.07 * s, 0);
-    g.closePath();
-    const lg = g.createLinearGradient(-0.5 * s * k, 0, 0.35 * s * k, 0);
-    lg.addColorStop(0, ink(0.7));
-    lg.addColorStop(0.26, ink(0.1));    // 빛 받는 면
-    lg.addColorStop(0.5, ink(0.32));
-    lg.addColorStop(0.8, ink(0.78));
-    lg.addColorStop(1, ink(1));         // 그늘
-    g.fillStyle = lg; g.fill();
-    // 밑동 쪽은 더 짙게 (꽃받침으로 이어지는 그늘)
-    const vg = g.createLinearGradient(0, 0, 0, -0.6 * s);
-    vg.addColorStop(0, "rgba(255,255,255,0.55)");
-    vg.addColorStop(1, "rgba(255,255,255,0)");
-    g.fillStyle = vg; g.fill();
-    // 윤곽선
-    g.strokeStyle = ink(0.95); g.lineWidth = 0.022 * s; g.stroke();
-    if (bud) return;
-    // 안쪽 (열린 목) — 가장 짙은 부분
-    g.beginPath();
-    g.moveTo(-0.44 * s, -1.0 * s);
-    g.bezierCurveTo(-0.26 * s, -1.16 * s, 0.06 * s, -1.1 * s, 0.34 * s, -1.38 * s);
-    g.bezierCurveTo(0.12 * s, -1.0 * s, -0.12 * s, -0.86 * s, -0.44 * s, -1.0 * s);
-    g.closePath();
-    const ig = g.createRadialGradient(-0.02 * s, -0.98 * s, 0.02 * s, -0.02 * s, -0.98 * s, 0.42 * s);
-    ig.addColorStop(0, ink(1));
-    ig.addColorStop(1, ink(0.7));
-    g.fillStyle = ig; g.fill();
-    // 꽃술
-    g.lineCap = "round";
-    g.strokeStyle = ink(0.42); g.lineWidth = 0.07 * s;
-    g.beginPath(); g.moveTo(-0.04 * s, -0.9 * s); g.quadraticCurveTo(-0.02 * s, -1.05 * s, 0.03 * s, -1.16 * s); g.stroke();
-    // 말린 꽃잎 가장자리 하이라이트
-    g.strokeStyle = ink(0.12); g.lineWidth = 0.035 * s;
-    g.beginPath(); g.moveTo(-0.44 * s, -1.0 * s);
-    g.bezierCurveTo(-0.26 * s, -1.16 * s, 0.06 * s, -1.1 * s, 0.34 * s, -1.38 * s); g.stroke();
+  // 탈진기(밸런스 휠 + 태엽) 위치
+  const BAL = { x: 304, y: 748, r: 44 };
+
+  // 화면 크기
+  let W = 0, H = 0, S = 1, dpr = 1, OX = 0, OY = 0;
+  function layout() {
+    const r = stage.getBoundingClientRect();
+    W = r.width; H = r.height;
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    // 390×844 설계를 화면에 맞춤 (가로 기준, 세로가 길면 가운데 정렬)
+    S = Math.min(W / 390, H / 844 * 1.08);
+    OX = (W - 390 * S) / 2; OY = (H - 844 * S) / 2;
+    gridCache = null;
   }
 
-  // 원통처럼 보이는 줄기
-  function stem(x0, y0, cx, cy, x1, y1, w) {
-    g.lineCap = "round";
-    g.strokeStyle = ink(0.82); g.lineWidth = w;
-    g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx, cy, x1, y1); g.stroke();
-    g.strokeStyle = ink(0.45); g.lineWidth = w * 0.32;
-    g.beginPath(); g.moveTo(x0 - w * 0.2, y0); g.quadraticCurveTo(cx - w * 0.2, cy, x1 - w * 0.2, y1); g.stroke();
+  // ─────────────────────────────────────────────
+  // 2) 그리기 도구
+  // ─────────────────────────────────────────────
+  function line(w, a = 1) { ctx.lineWidth = w / S; ctx.globalAlpha = a * globalA; }
+  let globalA = 1;
+
+  // 원 (f: 그려진 비율)
+  function circle(x, y, r, f = 1, start = -Math.PI / 2) {
+    if (f <= 0) return;
+    ctx.beginPath(); ctx.arc(x, y, r, start, start + TAU * f); ctx.stroke();
   }
 
-  // 길쭉한 잎
-  function leaf(L, t) {
-    const a = sway(t, L.ph, 0.7);
-    const x0 = L.bx * W, y0 = H + 10;
-    const len = L.len * H, w = L.w * U;
-    const tipX = x0 + L.dir * (0.28 * len) + Math.sin(a) * len * 0.9;
-    const tipY = y0 - len * Math.cos(a * 0.5);
-    const mx = lerp(x0, tipX, 0.35) - L.dir * w * 0.2, my = lerp(y0, tipY, 0.55);
-    // 잎 두 면: 한쪽은 밝고 한쪽은 어두워서 접힌 것처럼 보임
-    g.beginPath(); g.moveTo(x0 - w * 0.5, y0); g.quadraticCurveTo(mx - w, my, tipX, tipY); g.quadraticCurveTo(mx, my, x0, y0); g.closePath();
-    g.fillStyle = ink(L.dir < 0 ? 0.55 : 0.85); g.fill();
-    g.beginPath(); g.moveTo(x0 + w * 0.5, y0); g.quadraticCurveTo(mx + w, my, tipX, tipY); g.quadraticCurveTo(mx, my, x0, y0); g.closePath();
-    g.fillStyle = ink(L.dir < 0 ? 0.85 : 0.5); g.fill();
+  // 톱니 윤곽
+  function teeth(g, phi, f) {
+    const N = g.N, p = TAU / N;
+    const ra = g.r + MOD * 0.95, rd = g.r - MOD * 1.15;
+    const n = Math.ceil(N * f);
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const a = phi + i * p;
+      const pts = [[rd, a - 0.5 * p], [rd, a - 0.27 * p], [ra, a - 0.13 * p], [ra, a + 0.13 * p], [rd, a + 0.27 * p], [rd, a + 0.5 * p]];
+      pts.forEach(([r, aa], k) => {
+        const x = g.x + Math.cos(aa) * r, y = g.y + Math.sin(aa) * r;
+        if (i === 0 && k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+    }
+    if (f >= 1) ctx.closePath();
+    ctx.stroke();
   }
 
-  function drawFlower(t) {
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.fillStyle = "#000"; g.fillRect(0, 0, off.width, off.height);
-    g.setTransform(SS / cw, 0, 0, SS / ch, 0, 0); // 화면 픽셀 좌표로 그림
-    const F = W < H ? PORT : LAND;
-    LEAVES.forEach((L) => leaf(L, t));
-    F.forEach((f) => {
-      const a = sway(t, f.ph);
-      const x0 = f.bx * W, y0 = H + 20;
-      const len = y0 - f.hy * H;
-      const hx = f.hx * W + Math.sin(a) * len * 0.55;
-      const hy = f.hy * H + (1 - Math.cos(a)) * len * 0.3;
-      const cx = lerp(x0, hx, 0.15), cy = lerp(y0, hy, 0.55);
-      const s = f.s * U;
-      stem(x0, y0, cx, cy, hx, hy + 0.02 * s, 0.055 * s);
-      g.save();
-      g.translate(hx, hy);
-      g.rotate(f.tilt + a * 1.6);
-      spathe(s, f.bud);
-      g.restore();
+  // 바큇살 (두 줄로 된 팔)
+  function spokes(g, phi, f, count, rin, rout) {
+    for (let i = 0; i < count; i++) {
+      const a = phi + (i / count) * TAU;
+      const half = (TAU / count) * 0.08;
+      for (const s of [-1, 1]) {
+        const a0 = a + s * half * 1.6, a1 = a + s * half * 0.55;
+        const x0 = g.x + Math.cos(a0) * rin, y0 = g.y + Math.sin(a0) * rin;
+        const x1 = g.x + Math.cos(a1) * lerp(rin, rout, f), y1 = g.y + Math.sin(a1) * lerp(rin, rout, f);
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      }
+    }
+  }
+
+  // 부채꼴 창 (Fig.2 같은 뚫린 부분)
+  function windows(g, phi, f, count, rin, rout) {
+    for (let i = 0; i < count; i++) {
+      const a = phi + (i / count) * TAU, span = (TAU / count) * 0.72 * f;
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, rout, a, a + span);
+      ctx.arc(g.x, g.y, rin, a + span, a, true);
+      ctx.closePath(); ctx.stroke();
+    }
+  }
+
+  // 원을 따라 숫자 배치 (바퀴와 같이 돎)
+  function textOnCircle(cx, cy, r, phi, str, size, f) {
+    ctx.save();
+    ctx.font = `${size}px ${MONO}`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const step = (size * 0.9) / r;
+    const n = Math.min(str.length, Math.floor(TAU / step) - 1);
+    for (let i = 0; i < n * f; i++) {
+      const a = phi + i * step;
+      ctx.save();
+      ctx.translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      ctx.rotate(a + Math.PI / 2);
+      ctx.fillText(str[i], 0, 0);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawGear(g, t) {
+    const f = easeOut(prog(t, g.appear, g.appear + 1.2));
+    if (f <= 0) return;
+    const phi = g.phi0 + g.w * t;
+    const R = g.r;
+    line(0.9); teeth(g, phi, f);
+    const fi = prog(f, 0.3, 1);
+    line(0.7);
+    if (g.style !== "plain" || R > 20) circle(g.x, g.y, R - MOD * 3, fi, phi);           // 테두리 안쪽 링
+    if (g.style === "spoke") {
+      circle(g.x, g.y, R * 0.3, fi, phi);
+      spokes(g, phi, fi, g.spokes || 5, R * 0.3, R - MOD * 3);
+    } else if (g.style === "window") {
+      windows(g, phi + 0.2, fi, 5, R * 0.3, R - MOD * 4.5);
+    } else if (g.style === "disc") {
+      circle(g.x, g.y, R * 0.62, fi, phi);
+      // 디스크 위 작은 구멍들
+      for (let i = 0; i < 4; i++) {
+        const a = phi + (i / 4) * TAU;
+        circle(g.x + Math.cos(a) * R * 0.45, g.y + Math.sin(a) * R * 0.45, R * 0.06, fi);
+      }
+    }
+    // 축
+    line(0.8);
+    circle(g.x, g.y, Math.max(2.4, R * 0.12), fi);
+    circle(g.x, g.y, Math.max(1.2, R * 0.05), fi);
+    if (g.compound) circle(g.x, g.y, Math.max(3.4, R * 0.18), fi);
+    // 눈금과 숫자 링
+    if (g.dial) {
+      line(0.5);
+      const rr = R * 0.78, n = 60;
+      for (let i = 0; i < n * fi; i++) {
+        const a = phi + (i / n) * TAU, l = i % 5 === 0 ? 5 : 2.5;
+        ctx.beginPath();
+        ctx.moveTo(g.x + Math.cos(a) * rr, g.y + Math.sin(a) * rr);
+        ctx.lineTo(g.x + Math.cos(a) * (rr - l), g.y + Math.sin(a) * (rr - l));
+        ctx.stroke();
+      }
+      ctx.globalAlpha = globalA;
+      textOnCircle(g.x, g.y, R * 0.66, phi, "0 1 4 1 0 4 4 1 1 0 4 1 4 0 1 1 4 0 4 1 0 0 1 4 1 4 0 1 4 1 1 0 4 0 1 4 4 1 0 1 4 1 0 4 1 1", 6.5, fi);
+    }
+    // 숫자가 선을 따라 흐르는 바깥 궤도
+    if (g.path) {
+      line(0.5);
+      ctx.setLineDash([2, 3]);
+      circle(g.x, g.y, R + MOD * 5, fi, 0);
+      ctx.setLineDash([]);
+      ctx.globalAlpha = globalA;
+      textOnCircle(g.x, g.y, R + MOD * 8, -g.w * 0.5 * t, "1 4 1 0 0 4 1 1 4 0 1 4 4 0 1 1 0 4 1 4 0 0 1 4 1 1 4 0 1 0 4 4 1 0 1 4 1 0 4 1 0 0 4 1 1 4 0 1 4 1 0 4 1 1 0 4 1 0 4 4 1 0 1 1 4 0", 6, fi);
+    }
+  }
+
+  // 밸런스 휠 + 태엽 (좌우로 진동)
+  function drawBalance(t) {
+    const f = easeOut(prog(t, 1.0, 2.2));
+    if (f <= 0) return;
+    const { x, y, r } = BAL;
+    const osc = Math.sin(t * TAU * 1.1) * 1.6; // 진동 각도
+    line(0.9);
+    circle(x, y, r, f, osc);
+    circle(x, y, r - 4, f, osc);
+    // 무게 나사 4개
+    for (let i = 0; i < 4; i++) {
+      const a = osc + (i / 4) * TAU + Math.PI / 4;
+      circle(x + Math.cos(a) * (r + 3), y + Math.sin(a) * (r + 3), 2.6 * f);
+    }
+    // 가로대
+    line(0.8);
+    for (const s of [0, Math.PI]) {
+      const a = osc + s;
+      ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 6, y + Math.sin(a) * 6);
+      ctx.lineTo(x + Math.cos(a) * (r - 4) * f, y + Math.sin(a) * (r - 4) * f); ctx.stroke();
+    }
+    // 태엽: 진동에 따라 감겼다 풀림
+    line(0.55);
+    ctx.beginPath();
+    const turns = 9, steps = 420;
+    for (let i = 0; i <= steps * f; i++) {
+      const s = i / steps;
+      const rr = lerp(4, r * 0.82, s);
+      const a = s * turns * TAU + osc * (1 - s) + 0.5;
+      const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    line(0.8); circle(x, y, 3, f);
+  }
+
+  // ─────────────────────────────────────────────
+  // 3) 팔각 격자 (오른쪽 위에서 퍼져 나옴)
+  // ─────────────────────────────────────────────
+  let gridCache = null;
+  const CELL = 15;
+  function gridMask(cx, cy) {
+    // 오른쪽 위가 채워지고 가장자리는 들쭉날쭉
+    const edge = 0.15 + 0.55 * (cy / 844) + (hash(Math.round(cx), Math.round(cy)) - 0.5) * 0.14;
+    return cx / 390 > edge && cy < 560;
+  }
+  function octagon(cx, cy, r) {
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i + 0.5) * (TAU / 8);
+      const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    }
+    ctx.closePath(); ctx.stroke();
+  }
+  function drawGrid(t) {
+    const f = prog(t, 0.0, 2.6);
+    if (f <= 0) return;
+    if (f >= 1 && gridCache) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = globalA; ctx.drawImage(gridCache, 0, 0); ctx.restore(); return; }
+    const r = CELL / 2 / Math.cos(Math.PI / 8) * 0.99;
+    const drawAll = () => {
+      for (let cy = CELL / 2; cy < 844; cy += CELL) for (let cx = CELL / 2; cx < 400; cx += CELL) {
+        if (!gridMask(cx, cy)) continue;
+        // 오른쪽 위에서부터 퍼짐
+        const d = Math.hypot(390 - cx, cy) / 700;
+        if (d > f * 1.15) continue;
+        octagon(cx, cy, r);
+        // 사이의 작은 마름모
+        const dx = cx + CELL / 2, dy = cy + CELL / 2, q = CELL * 0.2;
+        ctx.beginPath(); ctx.moveTo(dx, dy - q); ctx.lineTo(dx + q, dy); ctx.lineTo(dx, dy + q); ctx.lineTo(dx - q, dy); ctx.closePath(); ctx.stroke();
+      }
+    };
+    line(0.45, 0.55);
+    drawAll();
+    if (f >= 1 && !gridCache) {
+      // 다 그려지면 한 장으로 저장해 두고 재사용 (가벼움)
+      gridCache = document.createElement("canvas");
+      gridCache.width = canvas.width; gridCache.height = canvas.height;
+      const c2 = gridCache.getContext("2d");
+      c2.setTransform(dpr * S, 0, 0, dpr * S, dpr * OX, dpr * OY);
+      c2.strokeStyle = INK; c2.lineWidth = 0.45 / S; c2.globalAlpha = 0.55;
+      ctxSwap(c2, drawAll);
+    }
+  }
+  function ctxSwap(c2, fn) { const o = ctx; ctx = c2; fn(); ctx = o; }
+
+  // ─────────────────────────────────────────────
+  // 4) 신경망 같은 선 + 십자 + 흩날리는 점
+  // ─────────────────────────────────────────────
+  const NODES = Array.from({ length: 34 }, (_, i) => ({
+    x: 30 + hash(i, 11) * 300, y: 300 + hash(i, 12) * 260,
+    ph: hash(i, 13) * TAU, sp: 0.3 + hash(i, 14) * 0.5,
+  }));
+  const LINKS = [];
+  NODES.forEach((a, i) => NODES.forEach((b, j) => {
+    if (j <= i) return;
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (d < 120 && hash(i, j) < 0.32) LINKS.push([i, j]);
+  }));
+  const CROSSES = Array.from({ length: 16 }, (_, i) => ({ x: 20 + hash(i, 21) * 340, y: 250 + hash(i, 22) * 420, s: 3 + hash(i, 23) * 3, rot: hash(i, 24) < 0.5 }));
+  const DOTS = Array.from({ length: 26 }, (_, i) => ({ x: 20 + hash(i, 31) * 160, y0: hash(i, 32), r: 0.8 + hash(i, 33) * 2.2, sp: 6 + hash(i, 34) * 10 }));
+
+  function nodePos(n, t) {
+    return [n.x + Math.sin(t * n.sp + n.ph) * 8, n.y + Math.cos(t * n.sp * 0.8 + n.ph) * 6];
+  }
+  function drawWeb(t) {
+    const f = prog(t, 0.9, 2.8);
+    if (f <= 0) return;
+    line(0.45, 0.85);
+    LINKS.forEach(([i, j], k) => {
+      const lf = clamp(f * 1.6 - hash(k, 41) * 0.6);
+      if (lf <= 0) return;
+      const [ax, ay] = nodePos(NODES[i], t), [bx, by] = nodePos(NODES[j], t);
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(lerp(ax, bx, lf), lerp(ay, by, lf)); ctx.stroke();
+    });
+    line(0.6);
+    NODES.forEach((n, i) => { if (hash(i, 15) < 0.4) { const [x, y] = nodePos(n, t); circle(x, y, 1.4 + hash(i, 16) * 2, f); } });
+    // 십자
+    line(0.7);
+    CROSSES.forEach((c, i) => {
+      if (hash(i, 25) > f) return;
+      ctx.save(); ctx.translate(c.x, c.y); if (c.rot) ctx.rotate(Math.PI / 4);
+      ctx.beginPath(); ctx.moveTo(-c.s, 0); ctx.lineTo(c.s, 0); ctx.moveTo(0, -c.s); ctx.lineTo(0, c.s); ctx.stroke();
+      ctx.restore();
+    });
+    // 왼쪽 아래로 흩날리는 작은 원
+    line(0.6);
+    DOTS.forEach((d) => {
+      const y = 640 + ((d.y0 * 200 + t * d.sp) % 200);
+      const a = 1 - (y - 640) / 200;
+      ctx.globalAlpha = globalA * a * f;
+      circle(d.x + Math.sin(t + d.y0 * 9) * 4, y, d.r);
     });
   }
 
-  function toAscii(t) {
-    drawFlower(t);
-    const data = g.getImageData(0, 0, off.width, off.height).data;
-    const ow = off.width;
-    const rev = ease(prog(t, T.reveal[0], T.reveal[1]));
-    const n = RAMP.length - 1;
-    let out = "";
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        let v = 0;
-        for (let dy = 0; dy < SS; dy++) for (let dx = 0; dx < SS; dx++) v += data[((r * SS + dy) * ow + c * SS + dx) * 4];
-        v = v / (SS * SS * 255);
-        const i = r * cols + c;
-        // 판화 같은 결: 칸마다 고정된 미세한 차이
-        v = v * (0.9 + 0.2 * GRAIN[i]);
-        // 나타날 때: 아래에서 위로, 칸마다 다른 시간에
-        if (rev < 1 && GRAIN[i] * 0.35 + (1 - r / rows) * 0.65 > rev) v = 0;
-        out += v < 0.06 ? " " : RAMP[Math.min(n, Math.round(v * n))];
+  // ─────────────────────────────────────────────
+  // 5) 특허 도면식 번호, 지시선, 회전 화살표
+  // ─────────────────────────────────────────────
+  function drawLabels(t) {
+    const f = prog(t, 1.6, 3.0);
+    if (f <= 0) return;
+    ctx.font = `9px ${MONO}`;
+    ctx.textBaseline = "middle";
+    GEARS.forEach((g, i) => {
+      if (!g.label) return;
+      const lf = clamp(f * 1.5 - hash(i, 51) * 0.5);
+      if (lf <= 0) return;
+      // 바퀴 바깥 고정된 방향으로 지시선
+      const a = (hash(i, 52) * 360) * RAD;
+      const px = g.x + Math.cos(a) * g.r * 0.55, py = g.y + Math.sin(a) * g.r * 0.55;
+      const lx = g.x + Math.cos(a) * (g.r + 22), ly = g.y + Math.sin(a) * (g.r + 22);
+      const cx = lerp(px, lx, 0.5) + Math.sin(a) * 8, cy = lerp(py, ly, 0.5) - Math.cos(a) * 8;
+      line(0.5);
+      ctx.beginPath(); ctx.moveTo(lx, ly);
+      // 그려지는 길이만큼만
+      const steps = 16;
+      for (let k = 1; k <= steps * lf; k++) {
+        const s = k / steps, u = 1 - s;
+        ctx.lineTo(u * u * lx + 2 * u * s * cx + s * s * px, u * u * ly + 2 * u * s * cy + s * s * py);
       }
-      out += "\n";
-    }
-    pre.textContent = out;
-    // 흐려지며 배경으로
-    const f = ease(prog(t, T.fade[0], T.fade[1]));
-    pre.style.opacity = lerp(1, 0.26, f).toFixed(3);
-    pre.style.filter = f > 0.01 ? `blur(${(f * 1.6).toFixed(2)}px)` : "";
-  }
-
-  function layout() {
-    W = innerWidth; H = innerHeight;
-    const probe = document.createElement("span");
-    probe.textContent = "M".repeat(20);
-    pre.textContent = ""; pre.append(probe);
-    cw = probe.getBoundingClientRect().width / 20 || 6;
-    probe.remove();
-    ch = parseFloat(getComputedStyle(pre).lineHeight) || 10;
-    cols = Math.ceil(W / cw); rows = Math.ceil(H / ch);
-    off.width = cols * SS; off.height = rows * SS;
-    U = W < H ? Math.min(W * 1.05, H * 0.55) : Math.min(W * 0.6, H * 0.85);
-    GRAIN = new Float32Array(cols * rows);
-    for (let i = 0; i < GRAIN.length; i++) GRAIN[i] = hash(i, 5);
+      ctx.stroke();
+      ctx.globalAlpha = globalA * lf;
+      ctx.textAlign = Math.cos(a) >= 0 ? "left" : "right";
+      ctx.fillText(String(g.label), lx + Math.cos(a) * 3, ly + Math.sin(a) * 3);
+      // 회전 방향 화살표 (큰 바퀴만)
+      if (g.r > 40) {
+        const ar = g.r + MOD * 4, dir = Math.sign(g.w), a0 = a + 0.5, span = 0.45 * dir * lf;
+        line(0.6);
+        ctx.beginPath(); ctx.arc(g.x, g.y, ar, a0, a0 + span, dir < 0); ctx.stroke();
+        const ea = a0 + span, ex = g.x + Math.cos(ea) * ar, ey = g.y + Math.sin(ea) * ar;
+        const tx = -Math.sin(ea) * dir, ty = Math.cos(ea) * dir; // 진행 방향
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(ex - tx * 5 + ty * 2.2, ey - ty * 5 - tx * 2.2);
+        ctx.lineTo(ex - tx * 5 - ty * 2.2, ey - ty * 5 + tx * 2.2);
+        ctx.closePath(); ctx.globalAlpha = globalA * lf; ctx.fillStyle = INK; ctx.fill();
+      }
+    });
+    // 축을 지나는 점선
+    line(0.5, f);
+    ctx.setLineDash([6, 3, 1.5, 3]);
+    const A = GEARS.find((g) => g.id === "A"), H2 = GEARS.find((g) => g.id === "H2");
+    ctx.beginPath(); ctx.moveTo(A.x - 160, A.y - 90); ctx.lineTo(lerp(A.x - 160, A.x + 60, f), lerp(A.y - 90, A.y + 34, f)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(H2.x + 140, H2.y + 40); ctx.lineTo(lerp(H2.x + 140, H2.x - 40, f), lerp(H2.y + 40, H2.y - 12, f)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = globalA * f;
+    ctx.font = `14px ${MONO}`; ctx.textAlign = "left";
+    ctx.fillText("Fig. 1", 16, 62);
+    ctx.font = `9px ${MONO}`;
+    ctx.fillText("1", BAL.x - BAL.r - 26, BAL.y - 30);
+    line(0.5, f);
+    ctx.beginPath(); ctx.moveTo(BAL.x - BAL.r - 20, BAL.y - 28); ctx.quadraticCurveTo(BAL.x - BAL.r - 4, BAL.y - 34, BAL.x - BAL.r + 6, BAL.y - 18); ctx.stroke();
   }
 
   // ─────────────────────────────────────────────
-  // 2) 글자 스크램블
+  function drawScene(t) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(dpr * S, 0, 0, dpr * S, dpr * OX, dpr * OY);
+    ctx.strokeStyle = INK; ctx.fillStyle = INK;
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    globalA = lerp(1, 0.5, ease(prog(t, T.dim[0], T.dim[1])));
+    drawGrid(t);
+    drawWeb(t);
+    GEARS.forEach((g) => drawGear(g, t));
+    drawBalance(t);
+    drawLabels(t);
+    ctx.globalAlpha = 1;
+  }
+
+  // ─────────────────────────────────────────────
+  // 6) 글자 스크램블
   // ─────────────────────────────────────────────
   function scramble(from, to, t0, t1, t, seed) {
     if (t <= t0) return from;
@@ -232,8 +476,7 @@
   const fields = [...document.querySelectorAll(".fields li")];
   const phrase = [...document.querySelectorAll(".phrase span")];
   const contact = [...document.querySelectorAll(".contact [data-t]")];
-
-  function set(el, s) { if (el.textContent !== s) el.textContent = s; }
+  function set(el, s) { if (el.textContent !== s) el.textContent = s; el.style.visibility = s ? "" : "hidden"; }
 
   function midWord(t) {
     if (t < T.cycle) return scramble("", WORDS[0], T.phrase + 0.1, T.phrase + 1.4, t, 21);
@@ -249,7 +492,7 @@
     contact.forEach((el, i) => set(el, scramble("", el.dataset.t, T.contact + i * 0.15, T.contact + 1.2 + i * 0.15, t, 300 + i)));
   }
 
-  function render(t) { toAscii(t); drawText(t); }
+  function render(t) { drawScene(t); drawText(t); }
 
   function start() {
     layout();
@@ -258,14 +501,13 @@
     let last = 0;
     function tick(now) {
       requestAnimationFrame(tick);
-      if (document.hidden || now - last < 1000 / 30 - 1) return; // 초당 30번
+      if (document.hidden || now - last < 1000 / 60 - 2) return;
       last = now;
       render((now - t0) / 1000);
     }
     requestAnimationFrame(tick);
   }
 
-  // 글꼴이 다 불러와진 뒤에 글자 크기를 재야 칸이 맞음
   const fontReady = document.fonts
     ? Promise.race([
         Promise.all([document.fonts.load('10px "IBM Plex Mono"'), document.fonts.load('500 10px "IBM Plex Mono"')]),
@@ -276,7 +518,7 @@
 
   let rt, lastW = innerWidth;
   addEventListener("resize", () => {
-    if (innerWidth === lastW && innerWidth < 760) return; // 휴대폰 주소창 높이 변화는 무시
+    if (innerWidth === lastW && innerWidth < 760) return;
     lastW = innerWidth;
     clearTimeout(rt); rt = setTimeout(layout, 150);
   });
