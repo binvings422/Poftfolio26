@@ -7,11 +7,12 @@
 //           하단 좌우 분야 목록 → 가운데 문구 → 연락처가 글자 스크램블로 등장
 //
 // 화면은 휴대폰 비율(390×844) 기준. PC에서는 가운데에 띄우고 바깥은 검정.
-// 글자는 index.html 의 data-t 값을 고치면 됩니다. 가운데 단어 목록은 아래 WORDS.
+// 글자는 index.html 의 data-t 값을 고치면 됩니다. 번갈아 나오는 문장은 아래 LINES.
 // 주소 뒤에 ?t=초 를 붙이면 그 시점의 화면을 볼 수 있습니다 (예: ?t=2, ?t=12).
 // ─────────────────────────────────────────────
 (() => {
-  const WORDS = ["exciting", "creative", "•••"];
+  // 번갈아 나오는 문장 (Assembling 뒤 단어만 바뀜)
+  const LINES = ["Something is in the works", "All parts are moving", "Assembling ideas", "Assembling identities", "Assembling systems"];
   const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   const INK = "#141012";
   const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
@@ -23,7 +24,7 @@
     phrase: 5.8,          // 가운데 문구
     contact: 8.4,         // 연락처
     cycle: 10.4,          // 가운데 단어 바뀌기 시작
-    slot: 2.8,
+    slot: 3.0,
   };
 
   const stage = document.getElementById("stage");
@@ -336,15 +337,15 @@
   // ─────────────────────────────────────────────
   // 4) 신경망 같은 선 + 십자 + 흩날리는 점
   // ─────────────────────────────────────────────
-  const NODES = Array.from({ length: 34 }, (_, i) => ({
-    x: 30 + hash(i, 11) * 300, y: 300 + hash(i, 12) * 260,
+  const NODES = Array.from({ length: 40 }, (_, i) => ({
+    x: -10 + hash(i, 11) * 300, y: 250 + hash(i, 12) * 380,
     ph: hash(i, 13) * TAU, sp: 0.3 + hash(i, 14) * 0.5,
   }));
   const LINKS = [];
   NODES.forEach((a, i) => NODES.forEach((b, j) => {
     if (j <= i) return;
     const d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (d < 120 && hash(i, j) < 0.32) LINKS.push([i, j]);
+    if (d < 160 && hash(i, j) < 0.3) LINKS.push([i, j]);
   }));
   const CROSSES = Array.from({ length: 16 }, (_, i) => ({ x: 20 + hash(i, 21) * 340, y: 250 + hash(i, 22) * 420, s: 3 + hash(i, 23) * 3, rot: hash(i, 24) < 0.5 }));
   const DOTS = Array.from({ length: 26 }, (_, i) => ({ x: 20 + hash(i, 31) * 160, y0: hash(i, 32), r: 0.8 + hash(i, 33) * 2.2, sp: 6 + hash(i, 34) * 10 }));
@@ -468,7 +469,7 @@
     let s = "";
     for (let i = 0; i < n; i++) {
       const lock = t0 + (t1 - t0) * (0.2 + 0.5 * (i / n) + 0.3 * hash(seed, i));
-      if (t >= lock) s += to[i] || "";
+      if (t >= lock || (from[i] && from[i] === to[i])) s += to[i] || "";
       else if (to[i] === " ") s += " ";
       else s += GLYPHS[(hash(seed * 7 + i, tick) * GLYPHS.length) | 0];
     }
@@ -476,21 +477,22 @@
   }
 
   const fields = [...document.querySelectorAll(".fields li")];
-  const phrase = [...document.querySelectorAll(".phrase span")];
+  const phraseEl = document.getElementById("phrase");
   const contact = [...document.querySelectorAll(".contact [data-t]")];
   function set(el, s) { if (el.textContent !== s) el.textContent = s; el.style.visibility = s ? "" : "hidden"; }
 
-  function midWord(t) {
-    if (t < T.cycle) return scramble("", WORDS[0], T.phrase + 0.1, T.phrase + 1.4, t, 21);
+  function phraseAt(t) {
+    if (t < T.cycle) return scramble("", LINES[0], T.phrase, T.phrase + 1.5, t, 21);
     const k = Math.floor((t - T.cycle) / T.slot);
-    const from = WORDS[k % WORDS.length], to = WORDS[(k + 1) % WORDS.length];
+    const from = LINES[k % LINES.length], to = LINES[(k + 1) % LINES.length];
     const t0 = T.cycle + k * T.slot;
-    return scramble(from, to, t0, t0 + 0.9, t, 30 + (k % 7));
+    return scramble(from, to, t0, t0 + 1.0, t, 30 + (k % 7));
   }
 
   function drawText(t) {
     fields.forEach((el, i) => set(el, scramble("", el.dataset.t, T.fields + i * 0.18, T.fields + 1.3 + i * 0.18, t, 100 + i)));
-    phrase.forEach((el, i) => set(el, i === 1 ? midWord(t) : scramble("", el.dataset.t, T.phrase + i * 0.1, T.phrase + 1.4 + i * 0.1, t, 200 + i)));
+    const ph = phraseAt(t);
+    set(phraseEl, ph);
     contact.forEach((el, i) => set(el, scramble("", el.dataset.t, T.contact + i * 0.15, T.contact + 1.2 + i * 0.15, t, 300 + i)));
   }
 

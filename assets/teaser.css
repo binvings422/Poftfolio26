@@ -38,8 +38,6 @@ a { color: inherit; text-decoration: none; cursor: crosshair; }
   background: var(--bg); padding: 4px 6px; margin: -4px -6px;
 }
 /* 연락처는 한 장의 배경 판 위에 */
-.contact { background: var(--bg); padding: 8px 10px; }
-
 /* 가운데 문구 + 연락처 */
 .center {
   position: absolute; inset: 0;
@@ -47,20 +45,22 @@ a { color: inherit; text-decoration: none; cursor: crosshair; }
   text-transform: uppercase; pointer-events: none;
 }
 .phrase {
-  display: flex; gap: 1ch; justify-content: center;
   font-size: var(--fs); font-weight: 500; line-height: 1; letter-spacing: 0.01em;
-  white-space: pre;
+  white-space: pre; text-align: center;
 }
+/* 연락처는 문구 아래 고정 (문구 위치가 흔들리지 않게) */
 .contact {
-  display: grid; grid-template-columns: auto auto; gap: 8px 2ch;
-  margin-top: 28px;
+  position: absolute; left: 0; right: 0; top: calc(50% + 28px);
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
   font-size: var(--fs-s); line-height: 1; white-space: pre;
   pointer-events: auto;
 }
-.contact div { display: contents; }
-.contact dt { color: rgba(20, 16, 18, .5); text-align: right; }
-.contact a { background-image: linear-gradient(currentColor, currentColor); background-size: 0 1px; background-repeat: no-repeat; background-position: 0 100%; padding-bottom: 2px; transition: background-size .3s; }
-.contact a:hover { background-size: 100% 1px; }
+.contact a {
+  background-color: var(--bg); padding: 4px 6px;
+  background-image: linear-gradient(currentColor, currentColor); background-size: 0 1px; background-repeat: no-repeat; background-position: 6px calc(100% - 2px);
+  transition: background-size .3s;
+}
+.contact a:hover { background-size: calc(100% - 12px) 1px; }
 
 /* 하단 좌우 분야 목록: 왼쪽 3개, 오른쪽 2개 (아래 맞춤) */
 .fields {
