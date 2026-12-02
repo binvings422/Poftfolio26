@@ -628,7 +628,7 @@
   const GAP = 26, CONTACT_H = 15, LIFT = 18; // LIFT: 문구만 추가로 더 위로
   let SHIFT = (GAP + CONTACT_H) / 2;
   function measureCenter() {
-    const ph = 11 * 1.1 + 12; // 문구 한 줄 높이 (span 위아래 여백 포함)
+    const ph = 12.5 * 1.1 + 12; // 문구 한 줄 높이 (span 위아래 여백 포함)
     SHIFT = (GAP + CONTACT_H) / 2;
     contactBox.style.top = `calc(50% + ${(ph / 2 - SHIFT + GAP).toFixed(1)}px)`;
   }
