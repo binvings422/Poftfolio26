@@ -1,9 +1,10 @@
-/* ── 티저 페이지 (빨강 배경 / 흰 글자 / 고정폭) ── */
+/* ── 티저 페이지 (빨강 배경 / 흰 고정폭 글자) ── */
 :root {
   --red: #e2231a;
   --white: #ffffff;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", "Liberation Mono", "Courier New", monospace;
   --pad: clamp(16px, 2.2vw, 32px);
+  --fs: clamp(12px, 0.95vw, 15px);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -14,27 +15,17 @@ body {
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
 }
-body.flash { background: var(--white); color: var(--red); }
-body.flash #shapes { filter: invert(1); }
 
-#shapes, #noise { position: fixed; inset: 0; width: 100%; height: 100%; }
-#noise {
-  margin: 0; font-family: var(--mono);
-  font-size: 12px; line-height: 12px; letter-spacing: 0;
-  white-space: pre; overflow: hidden;
-  user-select: none; pointer-events: none;
-}
+#shapes { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 
-.phrase {
-  position: fixed; inset: 0;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  font-family: var(--mono); font-weight: 500;
-  font-size: min(15.5vw, 16vh);
-  line-height: 0.95; letter-spacing: -0.04em;
-  text-transform: uppercase;
-  pointer-events: none;
+.words { position: fixed; inset: 0; pointer-events: none; }
+.words span {
+  position: absolute; left: 0; top: 50%;
+  font-size: var(--fs); line-height: 1; letter-spacing: 0;
+  text-transform: uppercase; white-space: pre;
+  transform: translate(0, -50%);
+  will-change: transform;
 }
-.phrase .line { display: block; white-space: pre; min-height: 0.95em; will-change: transform; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .meta {
@@ -50,9 +41,4 @@ a.meta { text-decoration: none; }
 a.meta:hover { text-decoration: underline; text-underline-offset: 3px; }
 @supports (padding: env(safe-area-inset-bottom)) {
   .bl, .br { bottom: calc(var(--pad) + env(safe-area-inset-bottom)); }
-}
-
-@media (max-width: 760px) {
-  #noise { font-size: 10px; line-height: 10px; }
-  .phrase { font-size: min(17vw, 14vh); }
 }

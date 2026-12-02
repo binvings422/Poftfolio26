@@ -1,262 +1,184 @@
 // ─────────────────────────────────────────────
-// 티저 애니메이션
-// 1) 기하학 도형 그리드가 나타나고 돌고 바뀌다가 점으로 줄어듦
-// 2) 화면 가득 알아볼 수 없는 고정폭 문자 → 문구가 한 글자씩 잠기며 나타남
-// 3) 가운데 단어가 EXCITING → CREATIVE → ••• 로 스크램블 전환, 다시 처음부터 반복
+// 티저 애니메이션 (약 16초 반복)
+// 1) 가운데를 기준으로 좌우 대칭인 흰 막대들이 세 줄로 넓어졌다 좁아짐
+// 2) 막대가 가운데로 모여 사라지면, 작은 고정폭 글자가 스크램블되며 문구가 됨
+//    양쪽으로 흩어진 단어 → 가운데 한 줄로 모임 → 가운데 단어가 바뀜
 //
-// 문구를 바꾸려면 아래 LINE1, WORDS, LINE3 만 고치면 됩니다.
+// 문구를 바꾸려면 LINE1, WORDS, LINE3 만 고치면 됩니다.
 // 주소 뒤에 ?t=초 를 붙이면 그 시점에서 멈춘 화면을 볼 수 있습니다 (예: ?t=9).
 // ─────────────────────────────────────────────
 (() => {
   const LINE1 = "Something";
   const WORDS = ["exciting", "creative", "•••"];
   const LINE3 = "is coming";
-
-  const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*+=-_/\\<>[]{}?!@$§¶:;~^|";
+  const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
   // 시간표 (초)
+  const BAR_START = 0.3, BAR_STEP = 0.85, BAR_KEYS = 7;   // 막대: 0.85초마다 다음 모양으로
   const T = {
-    line: 0.2,      // 가로선 그리기 시작
-    grid: 0.7,      // 도형 등장
-    shrink: 3.7,    // 도형 → 점
-    burst: 4.5,     // 문자 폭발
-    lock: 7.4,      // 문구가 다 잠기는 시간
-    w2: 10.0,       // creative 로
-    w3: 13.0,       // ••• 로
-    out: 16.2,      // 흩어지기 시작
-    end: 17.6,      // 다음 루프
+    in0: 5.7, in1: 7.3,     // 글자 등장 (흩어진 상태)
+    mv0: 8.2, mv1: 9.3,     // 가운데 한 줄로 모임
+    w2: 10.7,               // creative
+    w3: 12.9,               // •••
+    out0: 15.0, out1: 15.8, // 사라짐
   };
-  const LOOP = T.end;
+  const LOOP = 16.4;
 
   const canvas = document.getElementById("shapes");
   const ctx = canvas.getContext("2d");
-  const noiseEl = document.getElementById("noise");
-  const lines = [...document.querySelectorAll(".phrase .line")];
+  const spans = [...document.querySelectorAll("#words span")];
 
   const params = new URLSearchParams(location.search);
   const fixedT = params.has("t") ? parseFloat(params.get("t")) : null;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // ── 유틸
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const prog = (t, a, b) => clamp((t - a) / (b - a));
-  const easeOut = (x) => 1 - Math.pow(1 - x, 3);
-  const easeIn = (x) => x * x * x;
-  const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
-  const backOut = (x) => { const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
-  function hash(a, b = 0) { // 0~1 고정 난수
+  const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  const lerp = (a, b, k) => a + (b - a) * k;
+  function hash(a, b = 0) {
     let h = (a * 374761393 + b * 668265263) | 0;
     h = Math.imul(h ^ (h >>> 13), 1274126177);
     return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
   }
-  const rnd = () => GLYPHS[(Math.random() * GLYPHS.length) | 0];
 
-  // ── 크기
-  let W = 0, H = 0, dpr = 1, cells = [], cell = 0, nCols = 0, nRows = 0, charW = 7, charH = 12;
-
-  function layout() {
-    W = innerWidth; H = innerHeight;
-    dpr = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = W * dpr; canvas.height = H * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    // 도형 격자: 세로 화면 3열, 가로 화면은 높이 3.2칸 기준
-    const cols = W < H ? 3 : Math.max(4, Math.round(W / (H / 3.2)));
-    cell = W / cols;
-    const rows = Math.ceil(H / cell);
-    const offY = (H - rows * cell) / 2;
-    cells = [];
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      const i = r * cols + c;
-      cells.push({
-        x: (c + 0.5) * cell, y: offY + (r + 0.5) * cell, i,
-        delay: hash(i, 1) * 0.9,
-        kind: (hash(i, 2) * 7) | 0,
-        rot: ((hash(i, 3) * 4) | 0) * Math.PI / 2,
-        spin: hash(i, 4) < 0.5 ? 1 : -1,
-      });
+  // ── 1) 대칭 막대
+  // 세 줄(위/가운데/아래), 줄마다 가장자리 8개 → 4개의 막대 (넓은 면 + 가는 선)
+  const BANDS = [[0, 0.31], [0.31, 0.64], [0.64, 1]];
+  const EDGES = 8;
+  const KEYS = BANDS.map((_, b) => {
+    const keys = [];
+    for (let k = 0; k < BAR_KEYS; k++) {
+      if (k === 0 || k === BAR_KEYS - 1) { keys.push(new Array(EDGES).fill(0)); continue; } // 처음·끝은 가운데 한 점
+      const gaps = [];
+      for (let i = 0; i < EDGES; i++) {
+        const r = hash(b * 100 + k, i);
+        gaps.push(i % 2 === 1 && r < 0.5 ? 0.004 + r * 0.012 : 0.03 + r * 0.2); // 일부 막대는 가는 선
+      }
+      const total = gaps.reduce((a, g) => a + g, 0);
+      const span = 0.35 + 0.75 * hash(b * 100 + k, 99) * (k / (BAR_KEYS - 1) < 0.5 ? 1 : 1);
+      let acc = 0;
+      keys.push(gaps.map((g) => (acc += g) / total * span));
     }
+    return keys;
+  });
 
-    // 문자 격자
-    const probe = document.createElement("span");
-    probe.textContent = "M".repeat(20);
-    noiseEl.textContent = ""; noiseEl.append(probe);
-    charW = probe.getBoundingClientRect().width / 20 || 7;
-    probe.remove();
-    charH = parseFloat(getComputedStyle(noiseEl).lineHeight) || 12;
-    nCols = Math.ceil(W / charW); nRows = Math.ceil(H / charH);
+  function edgesAt(b, t) {
+    const local = (t - BAR_START - b * 0.1) / BAR_STEP; // 줄마다 조금씩 늦게 → 계단처럼 움직임
+    if (local <= 0) return KEYS[b][0];
+    if (local >= BAR_KEYS - 1) return KEYS[b][BAR_KEYS - 1];
+    const k = Math.floor(local);
+    const f = ease(clamp((local - k) / 0.7)); // 0.7 동안 움직이고 잠깐 멈춤
+    return KEYS[b][k].map((v, i) => lerp(v, KEYS[b][k + 1][i], f));
   }
 
-  // ── 1) 도형
-  function drawShape(kind, s) {
-    ctx.beginPath();
-    switch (kind) {
-      case 0: ctx.arc(0, 0, s, 0, Math.PI * 2); ctx.fill(); break;                       // 원
-      case 1: ctx.rect(-s, -s, s * 2, s * 2); ctx.fill(); break;                          // 사각형
-      case 2: ctx.moveTo(-s, s); ctx.lineTo(s, s); ctx.lineTo(-s, -s); ctx.closePath(); ctx.fill(); break; // 직각삼각형
-      case 3: ctx.arc(0, s, s * 1.0, Math.PI, 0); ctx.closePath(); ctx.fill(); break;        // 반원
-      case 4: ctx.moveTo(-s, s); ctx.arc(-s, s, s * 2, -Math.PI / 2, 0); ctx.closePath(); ctx.fill(); break; // 사분원
-      case 5: ctx.lineWidth = s * 0.28; ctx.arc(0, 0, s * 0.86, 0, Math.PI * 2); ctx.stroke(); break;        // 링
-      case 6: { const w = s * 0.34; ctx.rect(-s, -w, s * 2, w * 2); ctx.rect(-w, -s, w * 2, s * 2); ctx.fill(); break; } // 십자
-    }
-  }
-
-  function drawShapes(t) {
+  let W = 0, H = 0, dpr = 1, cw = 8;
+  function drawBars(t) {
     ctx.clearRect(0, 0, W, H);
-    if (t > T.burst + 0.05) return;
-    ctx.fillStyle = ctx.strokeStyle = "#fff";
-
-    // 시작: 가운데 가로선이 그어졌다가 사라짐
-    const lp = easeInOut(prog(t, T.line, T.grid + 0.3));
-    const lf = 1 - prog(t, T.grid + 0.3, T.grid + 0.8);
-    if (lp > 0 && lf > 0) {
-      ctx.globalAlpha = lf;
-      ctx.fillRect(0, H / 2 - 1, W * lp, 2);
-      ctx.globalAlpha = 1;
-    }
-
-    const shrink = easeIn(prog(t, T.shrink, T.burst));
-    for (const c of cells) {
-      const a = prog(t, T.grid + c.delay, T.grid + c.delay + 0.55);
-      if (a <= 0) continue;
-      // 0.45초 박자마다 일부 칸은 모양이 바뀌고, 모든 칸이 90도씩 돌아감
-      const beat = Math.max(0, (t - T.grid) / 0.45);
-      const b = Math.floor(beat), bf = easeInOut(clamp((beat - b) / 0.5));
-      let kind = c.kind;
-      for (let k = 1; k <= b; k++) if (hash(c.i, 10 + k) < 0.35) kind = (kind + 1 + ((hash(c.i, 40 + k) * 5) | 0)) % 7;
-      const rot = c.rot + c.spin * (b + bf) * Math.PI / 2;
-      let s = cell * 0.36 * backOut(a);
-      // 줄어들기: 점이 되면서 살짝 가운데로 모임
-      s = s * (1 - shrink) + cell * 0.035 * shrink;
-      const pull = shrink * 0.18;
-      ctx.save();
-      ctx.translate(c.x + (W / 2 - c.x) * pull, c.y + (H / 2 - c.y) * pull);
-      ctx.rotate(rot * (1 - shrink));
-      drawShape(shrink > 0.85 ? 0 : kind, s);
-      ctx.restore();
-    }
+    if (t > BAR_START + BAR_STEP * (BAR_KEYS - 1) + 0.4) return;
+    ctx.fillStyle = "#fff";
+    const half = W / 2;
+    // 위아래 작은 글자와 겹치지 않도록 여백을 두고 그림
+    const pad = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pad")) || 24;
+    const M = pad * 2 + 12, AH = H - M * 2;
+    BANDS.forEach(([y0, y1], b) => {
+      const e = edgesAt(b, t);
+      const top = Math.round(M + y0 * AH), h = Math.round(M + y1 * AH) - top;
+      for (let i = 0; i < EDGES; i += 2) {
+        const a = e[i] * half, z = e[i + 1] * half;
+        const w = Math.max(z - a, 0);
+        if (w < 0.3) continue;
+        ctx.fillRect(half + a, top, w, h);   // 오른쪽
+        ctx.fillRect(half - z, top, w, h);   // 왼쪽 (거울)
+      }
+    });
   }
 
-  // ── 2) 문자 노이즈
-  let noiseCache = "", noiseFrame = -1;
-  function noiseDensity(t) {
-    if (t < T.burst) return 0;
-    let d = 1 - easeOut(prog(t, T.burst + 0.2, T.lock)) * 0.97;       // 1 → 0.03
-    d = Math.max(d, 0.35 * burstAt(t, T.w2) + 0.35 * burstAt(t, T.w3)); // 단어 바뀔 때 잠깐 다시 일어남
-    d = Math.max(d, easeIn(prog(t, T.out, T.end - 0.35)));            // 끝: 다시 가득
-    d *= 1 - prog(t, T.end - 0.3, T.end);                             // 루프 직전 비움
-    return d;
-  }
-  function burstAt(t, at) { return Math.max(0, 1 - Math.abs(t - at - 0.3) / 0.7); }
-
-  function drawNoise(t, frame) {
-    const d = noiseDensity(t);
-    if (d <= 0.001) { if (noiseCache) { noiseCache = ""; noiseEl.textContent = ""; } return; }
-    if (frame === noiseFrame) return;
-    noiseFrame = frame;
-    let out = "";
-    for (let r = 0; r < nRows; r++) {
-      // 줄마다 밀도를 다르게 → 가로 띠처럼 보이는 글리치
-      const rowD = d * (0.55 + 0.9 * hash(r, frame % 997));
-      for (let c = 0; c < nCols; c++) out += Math.random() < rowD ? rnd() : " ";
-      out += "\n";
-    }
-    noiseCache = out;
-    noiseEl.textContent = out;
-  }
-
-  // ── 3) 문구 스크램블
-  // from → to 로, 글자마다 다른 시간에 잠김
+  // ── 2) 글자 스크램블
   function scramble(from, to, t0, t1, t, seed) {
     if (t <= t0) return from;
     if (t >= t1) return to;
     const n = Math.max(from.length, to.length);
+    const tick = Math.floor(t * 14); // 초당 14번 글자가 바뀜
     let s = "";
     for (let i = 0; i < n; i++) {
-      const lock = t0 + (t1 - t0) * (0.25 + 0.75 * hash(seed, i));
+      // 왼쪽부터 대략 순서대로, 약간씩 어긋나게 잠김
+      const lock = t0 + (t1 - t0) * (0.2 + 0.5 * (i / n) + 0.3 * hash(seed, i));
       if (t >= lock) s += to[i] || "";
-      else s += Math.random() < 0.12 ? " " : rnd();
+      else s += GLYPHS[(hash(seed * 7 + i, tick) * GLYPHS.length) | 0];
     }
     return s;
   }
 
-  function lineText(t) {
-    const ws = WORDS;
-    // 첫·셋째 줄
-    let l1, l3;
-    if (t < T.burst) l1 = l3 = "";
-    else if (t < T.out) {
-      l1 = scramble("", LINE1, T.burst, T.lock - 0.4, t, 1);
-      l3 = scramble("", LINE3, T.burst + 0.3, T.lock, t, 3);
+  function texts(t) {
+    const [a, b, c] = WORDS;
+    let l1, l2, l3;
+    if (t < T.out0) {
+      l1 = scramble("", LINE1, T.in0, T.in1, t, 1);
+      l3 = scramble("", LINE3, T.in0 + 0.15, T.in1 + 0.15, t, 3);
+      if (t < T.w2) l2 = scramble("", a, T.in0 + 0.08, T.in1 + 0.08, t, 2);
+      else if (t < T.w3) l2 = scramble(a, b, T.w2, T.w2 + 0.9, t, 22);
+      else l2 = scramble(b, c, T.w3, T.w3 + 0.9, t, 32);
     } else {
-      l1 = scramble(LINE1, "", T.out, T.end - 0.4, t, 11);
-      l3 = scramble(LINE3, "", T.out + 0.1, T.end - 0.3, t, 13);
+      l1 = scramble(LINE1, "", T.out0, T.out1, t, 11);
+      l2 = scramble(c, "", T.out0 + 0.05, T.out1, t, 12);
+      l3 = scramble(LINE3, "", T.out0 + 0.1, T.out1, t, 13);
     }
-    // 가운데 단어
-    let l2;
-    if (t < T.burst) l2 = "";
-    else if (t < T.w2) l2 = scramble("", ws[0], T.burst + 0.15, T.lock - 0.2, t, 2);
-    else if (t < T.w3) l2 = scramble(ws[0], ws[1], T.w2, T.w2 + 1.1, t, 22);
-    else if (t < T.out) l2 = scramble(ws[1], ws[2], T.w3, T.w3 + 1.1, t, 32);
-    else l2 = scramble(ws[2], "", T.out, T.end - 0.4, t, 42);
     return [l1, l2, l3];
   }
 
-  function glitchAmount(t) {
-    return Math.max(
-      1 - prog(t, T.burst, T.lock),          // 처음 나타날 때 가장 세게
-      burstAt(t, T.w2) * 0.6, burstAt(t, T.w3) * 0.6,
-      prog(t, T.out, T.end) * 0.8,
-    ) * (t >= T.burst ? 1 : 0);
+  // 가운데 단어 길이 (자리 계산용, 바뀔 때 부드럽게)
+  function midLen(t) {
+    const L = WORDS.map((w) => w.length);
+    if (t < T.w2) return L[0];
+    if (t < T.w3) return lerp(L[0], L[1], ease(prog(t, T.w2, T.w2 + 0.9)));
+    return lerp(L[1], L[2], ease(prog(t, T.w3, T.w3 + 0.9)));
   }
 
-  function drawPhrase(t) {
-    const txt = lineText(t);
-    const g = glitchAmount(t);
-    lines.forEach((el, i) => {
-      if (el.textContent !== txt[i]) el.textContent = txt[i];
-      if (g > 0.02 && Math.random() < 0.7) {
-        const dx = (Math.random() - 0.5) * g * W * 0.22;
-        const sy = 1 + (Math.random() < 0.25 ? (Math.random() * 1.6 * g) : 0);
-        el.style.transform = `translateX(${dx.toFixed(1)}px) scaleY(${sy.toFixed(2)})`;
-      } else el.style.transform = "";
+  function drawWords(t) {
+    const tx = texts(t);
+    const pad = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pad")) || 24;
+    const L0 = LINE1.length, L2 = LINE3.length, L1 = midLen(t);
+    // A: 화면 양끝과 가운데로 흩어짐 / B: 가운데 한 줄
+    const A = [pad, W / 2 - (L1 * cw) / 2, W - pad - L2 * cw];
+    const total = (L0 + 1 + L1 + 1 + L2) * cw;
+    const x0 = W / 2 - total / 2;
+    const B = [x0, x0 + (L0 + 1) * cw, x0 + (L0 + L1 + 2) * cw];
+    const m = ease(prog(t, T.mv0, T.mv1));
+    spans.forEach((el, i) => {
+      if (el.textContent !== tx[i]) el.textContent = tx[i];
+      // 모일 때 단어마다 시간차
+      const mi = ease(prog(t, T.mv0 + i * 0.06, T.mv1 + i * 0.06));
+      el.style.transform = `translate(${lerp(A[i], B[i], i === 1 ? m : mi).toFixed(1)}px, -50%)`;
     });
   }
 
-  // 화면 반전 깜빡임 (짧게, 몇 번만)
-  const FLASHES = [T.burst, T.w2 + 0.05, T.w3 + 0.05];
-  function drawFlash(t) {
-    const on = FLASHES.some((f) => t >= f && t < f + 0.06);
-    document.body.classList.toggle("flash", on);
+  function layout() {
+    W = innerWidth; H = innerHeight;
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const probe = spans[0], keep = probe.textContent;
+    probe.textContent = "M".repeat(20);
+    cw = probe.getBoundingClientRect().width / 20 || 8;
+    probe.textContent = keep;
   }
 
-  // ── 루프
-  function render(t, frame) {
-    drawShapes(t);
-    drawNoise(t, frame);
-    drawPhrase(t);
-    drawFlash(t);
-  }
+  function render(t) { drawBars(t); drawWords(t); }
 
   layout();
 
   if (fixedT !== null || reduce) {
-    render(fixedT !== null ? fixedT % LOOP : T.lock + 1, 1);
-    document.body.classList.remove("flash");
-    lines.forEach((el) => (el.style.transform = ""));
+    render(fixedT !== null ? fixedT % LOOP : T.mv1 + 0.5);
     return;
   }
 
-  let start = performance.now(), last = 0, frame = 0;
-  const STEP = 1000 / 30;
+  const start = performance.now();
   function tick(now) {
+    if (!document.hidden) render(((now - start) / 1000) % LOOP);
     requestAnimationFrame(tick);
-    if (document.hidden || now - last < STEP - 1) return;
-    last = now; frame++;
-    render(((now - start) / 1000) % LOOP, frame);
   }
   requestAnimationFrame(tick);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) last = 0; });
 
   let rt, lastW = innerWidth;
   addEventListener("resize", () => {
