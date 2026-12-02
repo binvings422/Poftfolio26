@@ -29,10 +29,11 @@
   const T = {
     build: [0.0, 3.0],    // 선이 그려지는 구간
     dim: [3.2, 4.4],      // 장치가 옅어지는 구간
-    fields: 3.4,          // 하단 목록
-    phrase: 5.8,          // 가운데 문구
-    contact: 8.4,         // 연락처
-    cycle: 10.4,          // 가운데 단어 바뀌기 시작
+    fields: 3.2,          // 분야가 가운데에 하나씩 쌓이며 등장
+    spread: [5.5, 6.7],   // 분야가 각자 모서리로 이동
+    phrase: 6.9,          // 가운데 문구
+    contact: 9.0,         // 연락처
+    cycle: 11.0,          // 문장 바뀌기 시작
     slot: 3.0,
   };
 
@@ -61,7 +62,7 @@
   // ─────────────────────────────────────────────
   const MOD = 2.3; // 이 크기 (모든 바퀴 공통이라 서로 맞물림)
   const SPEC = [
-    { id: "A", N: 100, x: 262, y: 178, w: 0.09, style: "spoke", spokes: 6, dial: true, label: 2 },
+    { id: "A", N: 100, x: 284, y: 150, w: 0.09, style: "spoke", spokes: 6, dial: true, label: 2 },
     { id: "K", N: 22, mesh: "A", ang: -28, style: "plain", label: 9 },
     { id: "B", N: 20, mesh: "A", ang: 196, style: "plain", label: 4 },
     { id: "B2", N: 54, on: "B", style: "window", label: 3 },
@@ -81,7 +82,7 @@
     { id: "J", N: 38, mesh: "H2", ang: 212, style: "disc", label: 33 },
     { id: "M", N: 24, mesh: "J", ang: 120, style: "spoke", spokes: 4 },
     // 아래쪽 두 번째 장치 (밸런스 휠 쪽)
-    { id: "N", N: 58, x: 120, y: 712, w: -0.16, style: "window", label: 40 },
+    { id: "N", N: 58, x: 92, y: 716, w: -0.16, style: "window", label: 40 },
     { id: "O", N: 16, mesh: "N", ang: -30, style: "plain" },
     { id: "O2", N: 40, on: "O", style: "spoke", spokes: 5, label: 42 },
     { id: "P", N: 22, mesh: "N", ang: 205, style: "disc", label: 44 },
@@ -131,6 +132,7 @@
     OX = (W - 390 * S) / 2; OY = (H - 844 * S) / 2;
     gridCache = null;
     drawBackground();
+    measureFields();
   }
 
 
@@ -585,8 +587,32 @@
     return scramble(from, to, t0, t0 + 1.0, t, 30 + (k % 7));
   }
 
+  // 분야: 가운데에 세로로 쌓인 자리 → 원래 모서리 자리까지의 거리
+  let FIELD_OFF = [];
+  function measureFields() {
+    const sr = stage.getBoundingClientRect();
+    const keep = fields.map((el) => el.textContent);
+    fields.forEach((el) => { el.style.transform = ""; el.style.visibility = ""; el.textContent = el.dataset.t; });
+    const rects = fields.map((el) => el.getBoundingClientRect());
+    const lineH = 20, n = fields.length;
+    FIELD_OFF = rects.map((r, i) => {
+      const cx = sr.left + sr.width / 2 - r.width / 2;
+      const cy = sr.top + sr.height / 2 - (n * lineH) / 2 + i * lineH;
+      return [cx - r.left, cy - r.top];
+    });
+    fields.forEach((el, i) => (el.textContent = keep[i]));
+  }
+
   function drawText(t) {
-    fields.forEach((el, i) => set(el, scramble("", el.dataset.t, T.fields + i * 0.18, T.fields + 1.3 + i * 0.18, t, 100 + i)));
+    fields.forEach((el, i) => {
+      // 하나씩 차례로 가운데에 등장
+      const t0 = T.fields + i * 0.45;
+      set(el, scramble("", el.dataset.t, t0, t0 + 1.0, t, 100 + i));
+      // 모서리로 퍼짐 (조금씩 시간차)
+      const m = ease(prog(t, T.spread[0] + i * 0.08, T.spread[1] + i * 0.08));
+      const [dx, dy] = FIELD_OFF[i] || [0, 0];
+      el.style.transform = m >= 1 ? "" : `translate(${(dx * (1 - m)).toFixed(1)}px, ${(dy * (1 - m)).toFixed(1)}px)`;
+    });
     set(phraseEl, phraseAt(t));
     contact.forEach((el, i) => set(el, scramble("", el.dataset.t, T.contact + i * 0.15, T.contact + 1.2 + i * 0.15, t, 300 + i)));
   }
