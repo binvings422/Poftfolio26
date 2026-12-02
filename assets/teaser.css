@@ -6,7 +6,7 @@
   --text: #2f2f35;  /* 글자 */
   --chip: transparent; /* 글자 뒤 블록 (없음) */
   --line-w: 0.55;   /* 톱니 선 두께 배수 */
-  --line-a: 0.8;    /* 톱니 선 진하기 */
+  --line-a: 0.55;    /* 톱니 선 진하기 */
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --pad: 18px;
   --fs: 13px;
