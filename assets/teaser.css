@@ -58,7 +58,7 @@ a { color: inherit; text-decoration: none; cursor: crosshair; }
   text-transform: uppercase; pointer-events: none;
 }
 .phrase {
-  font-family: var(--mono); font-size: 12.5px; font-weight: 500;
+  font-family: var(--mono); font-size: 13.5px; font-weight: 500;
   line-height: 1.1; letter-spacing: 0.01em; text-transform: uppercase;
   white-space: pre; text-align: left;
   /* 왼쪽 정렬: 모서리 글씨·메일과 같은 왼쪽 여백 (span 좌우 여백 8px 보정) */
@@ -73,7 +73,8 @@ a { color: inherit; text-decoration: none; cursor: crosshair; }
 }
 .contact a {
   background-color: var(--chip); padding: 2px 0;
-  background-image: linear-gradient(currentColor, currentColor); background-size: 100% 1px; background-repeat: no-repeat; background-position: 0 calc(100% - 1px);
+  background-image: linear-gradient(currentColor, currentColor); background-size: 100% 1px;
+  background-image: linear-gradient(color-mix(in srgb, currentColor 65%, transparent), color-mix(in srgb, currentColor 65%, transparent)); background-repeat: no-repeat; background-position: 0 calc(100% - 1px);
   transition: opacity .2s;
 }
 .contact a:hover { opacity: .6; }
