@@ -1,7 +1,8 @@
 /* ── 티저 페이지 (연핑크 배경 / 검정 고정폭 글자) ── */
 :root {
-  --bg: #f7d6e4;
-  --ink: #141012;
+  --bg: #e2231a;
+  --ink: #ffffff;   /* 글자·선 색 (흰색) */
+  --ink-soft: rgba(255, 255, 255, .6);
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --pad: 18px;
   --fs: 13px;
@@ -18,6 +19,7 @@ body {
 }
 a { color: inherit; text-decoration: none; cursor: crosshair; }
 ::selection { background: var(--ink); color: var(--bg); }
+.stage { color: var(--ink); }
 
 /* 모바일 비율 화면. PC에서는 가운데에 띄우고 바깥은 검정 */
 .stage {
@@ -52,7 +54,7 @@ a { color: inherit; text-decoration: none; cursor: crosshair; }
 }
 /* 연락처는 문구 아래 고정 (문구 위치가 흔들리지 않게) */
 .contact {
-  position: absolute; left: 0; right: 0; top: calc(50% + min(58px, 14.5vw) + 26px);
+  position: absolute; left: 0; right: 0; top: calc(50% + 32px);
   display: flex; flex-direction: column; align-items: center; gap: 2px;
   font-size: var(--fs-s); line-height: 1; white-space: pre;
   pointer-events: auto;
@@ -70,8 +72,7 @@ a { color: inherit; text-decoration: none; cursor: crosshair; }
 .fields li:nth-child(1) { top: var(--pad); left: var(--pad); }
 .fields li:nth-child(2) { top: var(--pad); right: var(--pad); }
 .fields li:nth-child(3) { bottom: var(--pad); left: var(--pad); }
-.fields li:nth-child(4) { bottom: var(--pad); left: 50%; transform: translateX(-50%); }
-.fields li:nth-child(5) { bottom: var(--pad); right: var(--pad); }
+.fields li:nth-child(4) { bottom: var(--pad); right: var(--pad); }
 @supports (padding: env(safe-area-inset-bottom)) {
   .fields li:nth-child(n+3) { bottom: calc(var(--pad) + env(safe-area-inset-bottom)); }
 }
@@ -79,3 +80,7 @@ a { color: inherit; text-decoration: none; cursor: crosshair; }
 
 
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* 다른 색 시안: 주소 뒤 ?ink=black 또는 ?ink=gray */
+body[data-ink="black"] { --ink: #141012; --ink-soft: rgba(20,16,18,.55); }
+body[data-ink="gray"]  { --ink: #8e8a8a; --ink-soft: rgba(142,138,138,.6); }
