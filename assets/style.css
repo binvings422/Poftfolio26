@@ -16,7 +16,7 @@
 
 [hidden] { display: none !important; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   background: var(--bg);
   color: var(--fg);
@@ -44,6 +44,13 @@ ol, ul { list-style: none; }
 /* 메인 페이지: 헤더를 아스키 위에 투명하게 띄움 */
 .home .site-header { position: fixed; left: 0; right: 0; background: transparent; transition: background-color .3s; }
 .home .site-header.solid { background: var(--bg); }
+/* 아스키가 헤더 글자와 겹치지 않도록 흰색 → 투명 그라디언트 */
+.home .site-header::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: -36px; z-index: -1; pointer-events: none;
+  background: linear-gradient(var(--bg) 55%, rgba(255,255,255,0));
+  transition: opacity .3s;
+}
+.home .site-header.solid::before { opacity: 0; }
 
 /* ── Hero (ASCII) ─────────────── */
 .hero {

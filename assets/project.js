@@ -7,7 +7,7 @@
   const i = PROJECTS.findIndex((p) => p.id === id);
 
   if (i < 0) {
-    root.innerHTML = `<section class="project-head"><h1>Not found</h1><p><a href="./#work">← All projects</a></p></section>`;
+    root.innerHTML = `<section class="project-head"><h1>Not found</h1><p><a href="portfolio.html#work">← All projects</a></p></section>`;
     return;
   }
 
@@ -40,7 +40,7 @@
     </section>
     <section class="project-images">${figures}</section>
     <nav class="project-nav">
-      <a href="./#work">← All projects</a>
+      <a href="portfolio.html#work">← All projects</a>
       <a class="next" href="project.html#${next.id}">Next project<strong>${next.title} →</strong></a>
     </nav>`;
 })();

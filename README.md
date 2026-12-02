@@ -3,7 +3,8 @@
 빌드 도구 없는 정적 사이트입니다 (HTML/CSS/JS).
 
 ## 파일 구조
-- `index.html` : 메인 (소개, 작업 목록, 카테고리 필터, About, Contact)
+- `index.html` : 지금은 티저 페이지 (assets/teaser.css, assets/teaser.js). 오픈할 때 이 파일을 지우고 portfolio.html 을 index.html 로 바꾸고, 링크의 portfolio.html 을 ./ 로 되돌리면 됩니다.
+- `portfolio.html` : 포트폴리오 메인 (작업 목록, 카테고리 필터, About, Contact)
 - `project.html` : 작업 상세 페이지 (`project.html#arka` 형식)
 - `assets/projects.js` : **작업 데이터. 작업 추가·수정은 이 파일만 고치면 됩니다.**
 - `assets/style.css` : 색, 글꼴, 레이아웃

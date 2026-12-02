@@ -75,7 +75,7 @@
     history.replaceState(null, "", hash);
   }
 
-  // 주소에 카테고리가 있으면 그 필터로 시작 (예: index.html#Editorial)
+  // 주소에 카테고리가 있으면 그 필터로 시작 (예: portfolio.html#Editorial)
   const initial = decodeURIComponent(location.hash.slice(1));
   if (CATEGORIES.includes(initial)) apply(initial);
 

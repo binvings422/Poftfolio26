@@ -215,7 +215,10 @@
     pre.append(probe);
     const r = probe.getBoundingClientRect();
     probe.remove();
-    return { w: r.width / 20, h: r.height || parseFloat(getComputedStyle(pre).fontSize) };
+    // 줄 높이는 글자 상자 높이가 아니라 글자 크기로 고정 (iOS에서 세로가 덜 차던 문제)
+    const fs = parseFloat(getComputedStyle(pre).fontSize) || 11;
+    pre.style.lineHeight = fs + "px";
+    return { w: r.width / 20, h: fs };
   }
 
   let ready = false;

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Yeobin Jeong — Graphic, BX Designer</title>
+  <meta name="description" content="그래픽·BX 디자이너 정여빈(Yeobin Jeong)의 포트폴리오" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body class="home">
+  <header class="site-header">
+    <a class="logo" href="portfolio.html">Yeobin Jeong</a>
+    <span class="role">Graphic, BX Designer</span>
+    <nav>
+      <a href="#work">Work</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" aria-label="Yeobin Jeong">
+      <pre class="ascii" id="ascii" aria-hidden="true"></pre>
+      <a class="hero-cue" href="#work">Selected Work <span id="work-count"></span> ↓</a>
+    </section>
+
+    <section id="work" class="work">
+      <div class="filters" role="toolbar" aria-label="카테고리 필터"></div>
+
+      <div class="work-split">
+        <div class="work-list">
+          <div class="index-head" aria-hidden="true">
+            <span>No.</span><span>Project</span><span class="col-cat">Category</span><span>Year</span>
+          </div>
+          <ol class="index" id="project-list"></ol>
+        </div>
+        <div class="work-grid" id="project-grid"></div>
+      </div>
+    </section>
+
+    <section id="about" class="about">
+      <h2 class="label">About</h2>
+      <div class="about-body">
+        <!-- 자기소개: 준비되면 아래 hidden 을 지우고 문장을 넣으세요 -->
+        <p hidden>자기소개가 들어갈 자리입니다. 어떤 디자이너인지, 무엇에 관심이 있는지 3–5문장으로 적어주세요.</p>
+        <dl class="cv">
+          <dt>Education</dt><dd>Sogang University, Psychology, Art&amp;Technology, 2021–</dd>
+          <dt>Experience</dt><dd>ARKA Inc., Brand Design Intern, 2025</dd>
+          <dt>Awards</dt><dd>5th Creative Bridge Festival, Excellence Award<br /><span class="muted-s">Hosted by Sungkyunkwan University Institute of Culture, Arts &amp; Media Convergence</span></dd>
+        </dl>
+      </div>
+    </section>
+
+    <section id="contact" class="contact">
+      <h2 class="label">Contact</h2>
+      <dl class="cv">
+        <dt>E-mail</dt><dd><a href="mailto:jybin422@gmail.com">jybin422@gmail.com</a></dd>
+        <dt>Instagram</dt><dd><a href="https://www.instagram.com/binvings/" target="_blank" rel="noopener">@binvings</a><br /><a href="https://www.instagram.com/beinbeingvisuals/" target="_blank" rel="noopener">@beinbeingvisuals</a></dd>
+      </dl>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>© <span id="year"></span> Yeobin Jeong</span>
+    <a href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">Top ↑</a>
+  </footer>
+
+  <script src="assets/projects.js"></script>
+  <script src="assets/main.js"></script>
+  <script src="assets/hero.js"></script>
+</body>
+</html>
